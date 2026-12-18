@@ -244,6 +244,10 @@ body::before {
 .liq-side     { font-family:var(--mono); font-size:8.5px; letter-spacing:1px; width:40px; flex-shrink:0; }
 .liq-current  { border:1px dashed rgba(255,215,64,.4) !important; background:rgba(255,215,64,.03); }
 .liq-curr-label { font-family:var(--mono); font-size:9px; color:var(--y1); margin-left:6px; }
+.liq-cols     { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+@media(max-width:700px) { .liq-cols{ grid-template-columns:1fr; } }
+.liq-col      { display:flex; flex-direction:column; gap:3px; }
+.liq-col-head { font-family:var(--mono); font-size:8.5px; font-weight:700; letter-spacing:1.5px; margin-bottom:4px; text-align:center; }
 
 /* ══════════════════════════════════════
    OPEN INTEREST PANEL
@@ -572,7 +576,7 @@ body::before {
 /* ── Mini gauge (compact) ── */
 .tpi-gauge-col { display:flex; flex-direction:column; align-items:center; gap:6px; padding-top:4px; }
 .tpi-gauge-svg { overflow:visible; display:block; }
-.tpi-score-num { font-family:var(--mono); font-size:1.45rem; font-weight:700; line-height:1; letter-spacing:-0.5px; }
+.tpi-score-num { font-family:var(--mono); font-size:2rem; font-weight:700; line-height:1; letter-spacing:-0.5px; }
 .tpi-score-sub { font-family:var(--mono); font-size:8px; letter-spacing:2px; color:var(--t2); margin-top:1px; }
 .tpi-state-pill {
   display:inline-flex; align-items:center; gap:4px;
@@ -1253,6 +1257,89 @@ body::before {
 
   </div>
 
+  <!-- ══════════════════════════════════════════════════
+       MASTER DECISION PANEL
+  ══════════════════════════════════════════════════ -->
+  <div class="master-panel" id="masterPanel">
+    <!-- Top row: bias + score + signal pills -->
+    <div class="master-top">
+      <div class="master-bias">
+        <div class="master-bias-icon" id="masterIcon">⏳</div>
+        <div>
+          <div class="master-bias-label">MARKET BIAS</div>
+          <div class="master-bias-val" id="masterBias" style="color:var(--t2)">LOADING...</div>
+        </div>
+      </div>
+      <div class="master-score-wrap">
+        <div class="master-score-num" id="masterScore" style="color:var(--t2)">—</div>
+        <div class="master-score-lbl">CONSENSUS</div>
+      </div>
+      <div class="master-divider"></div>
+      <div class="master-signals" id="masterPills"></div>
+    </div>
+    <!-- Mode tabs -->
+    <div class="master-modes">
+      <div class="ph" style="margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border);width:100%;display:flex;align-items:center;justify-content:space-between">
+        <div class="pt" style="font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:2px;color:var(--t2)">SELECT MODE</div>
+        <div style="display:flex;gap:5px">
+          <button class="mode-tab scalper active" onclick="setMasterMode('scalper')" id="modeScalper">⚡ SCALPER</button>
+          <button class="mode-tab swing"          onclick="setMasterMode('swing')"   id="modeSwing">🌊 SWING</button>
+          <button class="mode-tab holder"         onclick="setMasterMode('holder')"  id="modeHolder">💎 HOLDER</button>
+        </div>
+      </div>
+    </div>
+    <!-- Mode content -->
+    <div class="master-grid" id="masterGrid">
+      <div class="sk sk-line" style="height:60px"></div>
+      <div class="sk sk-line" style="height:60px"></div>
+      <div class="sk sk-line" style="height:60px"></div>
+      <div class="sk sk-line" style="height:60px"></div>
+    </div>
+    <!-- AI Action text -->
+    <div class="master-action" id="masterAction" style="background:rgba(255,255,255,.03);border-color:rgba(255,255,255,.08);color:var(--t2)">
+      Analyzing market data...
+    </div>
+  </div>
+
+  <!-- ══ SEMÁFORO SIMPLIFICADO ══ -->
+  <div class="panel semaforo-wrap" id="semaforoPanel">
+    <div class="ph">
+      <div class="pt"><div class="pdot" style="background:var(--g1)"></div>
+        <span id="semTitle">SEMÁFORO DE MERCADO</span>
+      </div>
+      <span class="pbadge" style="background:rgba(255,255,255,.05);color:var(--t2)" id="semBadge">CARGANDO</span>
+    </div>
+    <div class="pb">
+      <div style="font-family:var(--mono);font-size:8px;color:var(--t2);margin-bottom:10px" id="semDesc">
+        Lectura simplificada de todas las señales — diseñada para principiantes.
+      </div>
+      <div class="semaforo-grid" id="semaforoGrid">
+        <div class="sk sk-line" style="height:80px"></div>
+        <div class="sk sk-line" style="height:80px"></div>
+        <div class="sk sk-line" style="height:80px"></div>
+        <div class="sk sk-line" style="height:80px"></div>
+        <div class="sk sk-line" style="height:80px"></div>
+        <div class="sk sk-line" style="height:80px"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-bottom:14px">
+    <div class="ph">
+      <div class="pt"><div class="pdot" style="background:var(--g1)"></div>✅ CHECKLIST DE DECISIÓN — LONG vs SHORT</div>
+      <span class="pbadge" style="background:var(--g3);color:var(--g1)" id="clBadge">—</span>
+    </div>
+    <div class="pb">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--t2);margin-bottom:14px;line-height:1.6">
+        Basado en los datos actuales del dashboard — se recalcula en cada refresh. <span style="color:var(--y1)">⚠️ No es asesoría financiera.</span>
+      </div>
+      <div class="cl-grid" id="checklistGrid">
+        <div class="sk sk-line" style="height:220px"></div>
+        <div class="sk sk-line" style="height:220px"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- ROW 2: Funding Rate | Long/Short | OI -->
   <div class="g3" style="margin-bottom:14px">
 
@@ -1263,7 +1350,7 @@ body::before {
         <span class="pbadge" style="background:rgba(213,0,249,.1);color:var(--p1)">PERPETUOS</span>
       </div>
       <div class="pb">
-        <div style="font-family:var(--mono);font-size:9px;color:var(--t2);margin-bottom:10px;letter-spacing:1px">${t('fr_note_desc')}</div>
+        <div id="frNoteDesc" style="font-family:var(--mono);font-size:9px;color:var(--t2);margin-bottom:10px;letter-spacing:1px"></div>
         <div class="fr-grid" id="frGrid">
           <div class="sk sk-line" style="height:70px"></div>
           <div class="sk sk-line" style="height:70px"></div>
@@ -1385,49 +1472,6 @@ body::before {
     </div>
   </div>
 
-  <!-- ══════════════════════════════════════════════════
-       MASTER DECISION PANEL
-  ══════════════════════════════════════════════════ -->
-  <div class="master-panel" id="masterPanel">
-    <!-- Top row: bias + score + signal pills -->
-    <div class="master-top">
-      <div class="master-bias">
-        <div class="master-bias-icon" id="masterIcon">⏳</div>
-        <div>
-          <div class="master-bias-label">MARKET BIAS</div>
-          <div class="master-bias-val" id="masterBias" style="color:var(--t2)">LOADING...</div>
-        </div>
-      </div>
-      <div class="master-score-wrap">
-        <div class="master-score-num" id="masterScore" style="color:var(--t2)">—</div>
-        <div class="master-score-lbl">CONSENSUS</div>
-      </div>
-      <div class="master-divider"></div>
-      <div class="master-signals" id="masterPills"></div>
-    </div>
-    <!-- Mode tabs -->
-    <div class="master-modes">
-      <div class="ph" style="margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border);width:100%;display:flex;align-items:center;justify-content:space-between">
-        <div class="pt" style="font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:2px;color:var(--t2)">SELECT MODE</div>
-        <div style="display:flex;gap:5px">
-          <button class="mode-tab scalper active" onclick="setMasterMode('scalper')" id="modeScalper">⚡ SCALPER</button>
-          <button class="mode-tab swing"          onclick="setMasterMode('swing')"   id="modeSwing">🌊 SWING</button>
-          <button class="mode-tab holder"         onclick="setMasterMode('holder')"  id="modeHolder">💎 HOLDER</button>
-        </div>
-      </div>
-    </div>
-    <!-- Mode content -->
-    <div class="master-grid" id="masterGrid">
-      <div class="sk sk-line" style="height:60px"></div>
-      <div class="sk sk-line" style="height:60px"></div>
-      <div class="sk sk-line" style="height:60px"></div>
-      <div class="sk sk-line" style="height:60px"></div>
-    </div>
-    <!-- AI Action text -->
-    <div class="master-action" id="masterAction" style="background:rgba(255,255,255,.03);border-color:rgba(255,255,255,.08);color:var(--t2)">
-      Analyzing market data...
-    </div>
-  </div>
 
   <!-- ══════════════════════════════════════════════════
        MARKET SESSIONS + BTC DOMINANCE (side by side)
@@ -1510,28 +1554,6 @@ body::before {
 
   </div>
 
-  <!-- ══ SEMÁFORO SIMPLIFICADO ══ -->
-  <div class="panel semaforo-wrap" id="semaforoPanel">
-    <div class="ph">
-      <div class="pt"><div class="pdot" style="background:var(--g1)"></div>
-        <span id="semTitle">SEMÁFORO DE MERCADO</span>
-      </div>
-      <span class="pbadge" style="background:rgba(255,255,255,.05);color:var(--t2)" id="semBadge">CARGANDO</span>
-    </div>
-    <div class="pb">
-      <div style="font-family:var(--mono);font-size:8px;color:var(--t2);margin-bottom:10px" id="semDesc">
-        Lectura simplificada de todas las señales — diseñada para principiantes.
-      </div>
-      <div class="semaforo-grid" id="semaforoGrid">
-        <div class="sk sk-line" style="height:80px"></div>
-        <div class="sk sk-line" style="height:80px"></div>
-        <div class="sk sk-line" style="height:80px"></div>
-        <div class="sk sk-line" style="height:80px"></div>
-        <div class="sk sk-line" style="height:80px"></div>
-        <div class="sk sk-line" style="height:80px"></div>
-      </div>
-    </div>
-  </div>
 
   <!-- ══ GUÍA DE CICLO DE MERCADO ══ -->
   <div class="panel cycle-guide-wrap" id="cycleGuidePanel">
@@ -1588,47 +1610,57 @@ body::before {
   </div>
 
   <!-- MVRV PANEL -->
-  <div class="mvrv-wrap" id="mvrvWrap">
+  <!-- ══ INDICADORES DE CICLO (LARGO PLAZO) — compactados en un solo panel ══ -->
+  <div class="panel" style="margin-bottom:14px">
+    <div class="ph">
+      <div class="pt"><div class="pdot" style="background:#9c27b0"></div><span id="cycleIndTitle">INDICADORES DE CICLO (LARGO PLAZO)</span></div>
+      <span class="pbadge" style="background:rgba(156,39,176,.08);color:#ce93d8" id="cycleIndBadge">ON-CHAIN</span>
+    </div>
+    <div class="pb">
+      <div style="font-family:var(--mono);font-size:8.5px;color:var(--t2);margin-bottom:12px;letter-spacing:1px" id="cycleIndDesc">Contexto de varios años — no son señales de entrada/salida de corto plazo.</div>
+      <div class="mvrv-wrap" id="mvrvWrap" style="margin-bottom:0">
 
-    <!-- MVRV Ratio -->
-    <div class="panel">
-      <div class="ph">
-        <div class="pt"><div class="pdot" style="background:#9c27b0"></div>RAINBOW CHART</div>
-        <span class="pbadge" style="background:rgba(156,39,176,.1);color:#ce93d8" id="mvrvBadge">BAND</span>
-      </div>
-      <div class="pb" id="mvrvRatioPanel">
-        <div class="sk sk-line" style="height:120px;margin-bottom:10px"></div>
-        <div class="sk sk-line sk-full" style="margin-bottom:6px"></div>
-        <div class="sk sk-line sk-full"></div>
+        <!-- Rainbow Chart -->
+        <div style="border:1px solid var(--border);border-radius:8px;padding:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <span style="font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--t2)">RAINBOW CHART</span>
+            <span class="pbadge" style="background:rgba(156,39,176,.1);color:#ce93d8" id="mvrvBadge">BAND</span>
+          </div>
+          <div id="mvrvRatioPanel">
+            <div class="sk sk-line" style="height:100px;margin-bottom:8px"></div>
+            <div class="sk sk-line sk-full" style="margin-bottom:5px"></div>
+            <div class="sk sk-line sk-full"></div>
+          </div>
+        </div>
+
+        <!-- Pi Cycle Top -->
+        <div style="border:1px solid var(--border);border-radius:8px;padding:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <span style="font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--t2)">PI CYCLE TOP</span>
+            <span class="pbadge" style="background:rgba(233,30,99,.1);color:#f48fb1" id="mvrvZBadge">STATE</span>
+          </div>
+          <div id="mvrvZPanel">
+            <div class="sk sk-line" style="height:100px;margin-bottom:8px"></div>
+            <div class="sk sk-line sk-full" style="margin-bottom:5px"></div>
+            <div class="sk sk-line sk-full"></div>
+          </div>
+        </div>
+
+        <!-- Puell Multiple -->
+        <div style="border:1px solid var(--border);border-radius:8px;padding:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <span style="font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--t2)">PUELL MULTIPLE</span>
+            <span class="pbadge" style="background:rgba(0,188,212,.1);color:#80deea">ON-CHAIN</span>
+          </div>
+          <div id="mvrvRealizedPanel">
+            <div class="sk sk-line" style="height:100px;margin-bottom:8px"></div>
+            <div class="sk sk-line sk-full" style="margin-bottom:5px"></div>
+            <div class="sk sk-line sk-full"></div>
+          </div>
+        </div>
+
       </div>
     </div>
-
-    <!-- MVRV Z-Score -->
-    <div class="panel">
-      <div class="ph">
-        <div class="pt"><div class="pdot" style="background:#e91e63"></div>PI CYCLE TOP</div>
-        <span class="pbadge" style="background:rgba(233,30,99,.1);color:#f48fb1" id="mvrvZBadge">STATE</span>
-      </div>
-      <div class="pb" id="mvrvZPanel">
-        <div class="sk sk-line" style="height:120px;margin-bottom:10px"></div>
-        <div class="sk sk-line sk-full" style="margin-bottom:6px"></div>
-        <div class="sk sk-line sk-full"></div>
-      </div>
-    </div>
-
-    <!-- Realized Price -->
-    <div class="panel">
-      <div class="ph">
-        <div class="pt"><div class="pdot" style="background:#00bcd4"></div>PUELL MULTIPLE</div>
-        <span class="pbadge" style="background:rgba(0,188,212,.1);color:#80deea">ON-CHAIN</span>
-      </div>
-      <div class="pb" id="mvrvRealizedPanel">
-        <div class="sk sk-line" style="height:120px;margin-bottom:10px"></div>
-        <div class="sk sk-line sk-full" style="margin-bottom:6px"></div>
-        <div class="sk sk-line sk-full"></div>
-      </div>
-    </div>
-
   </div>
 
   <!-- ══ ALTCOIN SCREENER ══ -->
@@ -1689,21 +1721,6 @@ body::before {
   </div>
 
   <!-- CHECKLIST LIVE -->
-  <div class="panel" style="margin-bottom:14px">
-    <div class="ph">
-      <div class="pt"><div class="pdot" style="background:var(--g1)"></div>✅ CHECKLIST DE DECISIÓN — LONG vs SHORT</div>
-      <span class="pbadge" style="background:var(--g3);color:var(--g1)" id="clBadge">—</span>
-    </div>
-    <div class="pb">
-      <div style="font-family:var(--mono);font-size:9px;color:var(--t2);margin-bottom:14px;line-height:1.6">
-        Basado en los datos actuales del dashboard — se recalcula en cada refresh. <span style="color:var(--y1)">⚠️ No es asesoría financiera.</span>
-      </div>
-      <div class="cl-grid" id="checklistGrid">
-        <div class="sk sk-line" style="height:220px"></div>
-        <div class="sk sk-line" style="height:220px"></div>
-      </div>
-    </div>
-  </div>
 
   
   <!-- ══ GLOSARIO MODAL ══ -->
@@ -1876,6 +1893,8 @@ const T = {
     liq_nx_stale:      '⚠️ Data may be delayed',
     liq_nx_none:       'No active liquidation zones right now.',
     liq_nx_balanced:   'Liquidity is balanced above and below price: no clear incentive to sweep either side.',
+    cycle_ind_title:   'CYCLE INDICATORS (LONG TERM)',
+    cycle_ind_desc:    'Multi-year context — not short-term entry/exit signals.',
     zb_title:          'BITCOIN ZONE · VS LAST 4 YEARS',
     zb_badge:          'DAILY',
     zb_note:           '1 = very low vs its last 4 years · 100 = very high. Historical reference, not a buy/sell signal.',
@@ -2127,6 +2146,8 @@ const T = {
     liq_nx_stale:      '⚠️ Los datos pueden estar atrasados',
     liq_nx_none:       'No hay zonas de liquidación activas ahora.',
     liq_nx_balanced:   'La liquidez está equilibrada arriba y abajo del precio: no hay un incentivo claro para barrer ningún lado.',
+    cycle_ind_title:   'INDICADORES DE CICLO (LARGO PLAZO)',
+    cycle_ind_desc:    'Contexto de varios años — no son señales de entrada/salida de corto plazo.',
     zb_title:          'ZONA BTC · VS ÚLTIMOS 4 AÑOS',
     zb_badge:          'DIARIO',
     zb_note:           '1 = muy bajo frente a sus últimos 4 años · 100 = muy alto. Referencia histórica, no una señal de compra o venta.',
@@ -2286,6 +2307,12 @@ function updateStaticUI() {
     }
     const rb = document.getElementById('refreshBtn');
     if(rb && rb.textContent !== t('loading')) rb.textContent = t('refresh');
+    const frnd = document.getElementById('frNoteDesc');
+    if(frnd) frnd.textContent = t('fr_note_desc');
+    const cit = document.getElementById('cycleIndTitle');
+    if(cit) cit.textContent = t('cycle_ind_title');
+    const cid = document.getElementById('cycleIndDesc');
+    if(cid) cid.textContent = t('cycle_ind_desc');
     // donate buttons (exclude glossary button which shares .btn-donate for styling)
     document.querySelectorAll('.btn-donate:not(.btn-glossary)').forEach(b => {
       if(!b.textContent.includes('project') && !b.textContent.includes('proyecto')) {
@@ -2764,7 +2791,7 @@ async function loadLiquidationMapEstimate() {
       ? t('liq_bias_short').replace('{r}',biasRatio)
       : t('liq_bias_long').replace('{r}',biasRatio);
 
-    const rows = liqLevels.map(l => {
+    const liqRowEst = l => {
       const barW = (l.amount/maxLiq*100).toFixed(0);
       const color = l.side==='SHORTS' ? 'rgba(255,23,68,0.7)' : 'rgba(0,230,118,0.7)';
       return `
@@ -2778,7 +2805,20 @@ async function loadLiquidationMapEstimate() {
           </div>
           <div class="liq-amount" style="color:${l.side==='SHORTS'?'var(--r1)':'var(--g1)'};">${fmt(l.amount)}</div>
         </div>`;
-    }).join('');
+    };
+    const estShorts = liqLevels.filter(l=>l.side==='SHORTS').sort((a,b)=>a.pct-b.pct);
+    const estLongs  = liqLevels.filter(l=>l.side==='LONGS' ).sort((a,b)=>a.pct-b.pct);
+    const rows = `
+      <div class="liq-cols">
+        <div class="liq-col">
+          <div class="liq-col-head" style="color:var(--r1)">SHORTS</div>
+          ${estShorts.map(liqRowEst).join('')}
+        </div>
+        <div class="liq-col">
+          <div class="liq-col-head" style="color:var(--g1)">LONGS</div>
+          ${estLongs.map(liqRowEst).join('')}
+        </div>
+      </div>`;
 
     $('liqPanel').innerHTML = `
       <!-- TOTALES -->
@@ -2806,7 +2846,7 @@ async function loadLiquidationMapEstimate() {
       <div style="padding:5px 10px;background:rgba(255,215,64,.06);border:1px solid rgba(255,215,64,.12);border-radius:6px;font-family:var(--mono);font-size:8.5px;color:var(--y1);margin-bottom:8px">
         ${t('liq_note')}
       </div>
-      <div class="liq-levels">${rows}</div>
+      ${rows}
       <div style="font-family:var(--mono);font-size:9px;color:var(--t2);margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">
         ${t('liq_disclaimer')}
       </div>`;
@@ -2929,29 +2969,35 @@ function renderNexoLiq() {
   const balanced = lo > 0 && hi / lo < 1.15;
   const biasText = balanced ? t('liq_nx_balanced') : (biasToShorts ? t('liq_bias_short') : t('liq_bias_long')).replace('{r}', biasRatio);
 
-  // Las 14 zonas más fuertes, ordenadas de mayor a menor precio, con el precio actual intercalado.
-  const top = zones.slice().sort((a, b) => b.str - a.str).slice(0, 14)
-                   .sort((a, b) => (b.lo + b.hi) - (a.lo + a.hi));
+  // Las zonas más fuertes de cada lado, más cercanas al precio primero (2 columnas: SHORTS | LONGS).
   const k = n => '$' + (n / 1000).toFixed(1) + 'K';
-  const priceRow = `
-    <div class="liq-row liq-current" style="justify-content:center">
-      <span class="liq-curr-label">${t('liq_nx_price')} ${price ? '$' + price.toLocaleString('en',{maximumFractionDigits:0}) : ''}</span>
-    </div>`;
-  let rows = '', marked = !price;
-  top.forEach(z => {
-    if (!marked && (z.lo + z.hi) / 2 < price) { rows += priceRow; marked = true; }
+  const liqRow = z => {
     const shorts = z.side === 'SHORTS';
     const op = isFinite(z.conf) ? (0.45 + 0.55 * Math.max(0, Math.min(1, z.conf))).toFixed(2) : '0.8';
     const w = Math.min(100, z.str).toFixed(0);
-    rows += `
+    return `
       <div class="liq-row" title="${isFinite(z.conf) ? 'conf. ' + Math.round(z.conf * 100) + '%' : ''}">
         <div class="liq-side" style="color:${shorts?'var(--r1)':'var(--g1)'}">${shorts?'SHORTS':'LONGS'}</div>
-        <div class="liq-price" style="width:118px;color:${shorts?'var(--r2)':'var(--g2)'}">${k(z.lo)}–${(z.hi/1000).toFixed(1)}K</div>
+        <div class="liq-price" style="width:110px;color:${shorts?'var(--r2)':'var(--g2)'}">${k(z.lo)}–${(z.hi/1000).toFixed(1)}K</div>
         <div class="liq-bar-wrap"><div class="liq-bar-fill" style="width:${w}%;background:${shorts?'rgba(255,23,68,'+op+')':'rgba(0,230,118,'+op+')'}"></div></div>
         <div class="liq-amount" style="width:34px;color:${shorts?'var(--r1)':'var(--g1)'}">${Math.round(z.str)}</div>
       </div>`;
-  });
-  if (!marked) rows += priceRow;
+  };
+  const shortZones = zones.filter(z => z.side === 'SHORTS').sort((a, b) => b.str - a.str).slice(0, 7)
+                           .sort((a, b) => (a.lo + a.hi) - (b.lo + b.hi)); // más cerca del precio primero
+  const longZones  = zones.filter(z => z.side === 'LONGS' ).sort((a, b) => b.str - a.str).slice(0, 7)
+                           .sort((a, b) => (b.lo + b.hi) - (a.lo + a.hi));
+  const rows = `
+    <div class="liq-cols">
+      <div class="liq-col">
+        <div class="liq-col-head" style="color:var(--r1)">SHORTS</div>
+        ${shortZones.map(liqRow).join('') || `<div style="font-family:var(--mono);font-size:9px;color:var(--t2);text-align:center;padding:10px">—</div>`}
+      </div>
+      <div class="liq-col">
+        <div class="liq-col-head" style="color:var(--g1)">LONGS</div>
+        ${longZones.map(liqRow).join('') || `<div style="font-family:var(--mono);font-size:9px;color:var(--t2);text-align:center;padding:10px">—</div>`}
+      </div>
+    </div>`;
 
   el.innerHTML = `
     <div class="liq-totals">
@@ -2969,7 +3015,10 @@ function renderNexoLiq() {
     <div class="liq-bias" style="color:${bNC};background:${bNB};border-color:${bNBD}">${t('liq_bias_label')} ${biasText}</div>
     ${header}
     <div style="padding:5px 10px;background:rgba(255,215,64,.06);border:1px solid rgba(255,215,64,.12);border-radius:6px;font-family:var(--mono);font-size:8.5px;color:var(--y1);margin-bottom:8px">${t('liq_nx_note')}</div>
-    <div class="liq-levels">${rows}</div>
+    <div class="liq-row liq-current" style="justify-content:center;margin-bottom:8px">
+      <span class="liq-curr-label">${t('liq_nx_price')} ${price ? '$' + price.toLocaleString('en',{maximumFractionDigits:0}) : ''}</span>
+    </div>
+    ${rows}
     ${footer}`;
 }
 
@@ -3526,7 +3575,7 @@ function tpiGaugeSVG(score, color, size=120) {
     [0.5,1.0,'rgba(0,230,118,.75)'],
   ];
   const zArcs = zones.map(([f,t,c]) =>
-    `<path d="${arc(f,t,r)}" stroke="${c}" stroke-width="${size*0.07}" fill="none" stroke-linecap="butt"/>`
+    `<path d="${arc(f,t,r)}" stroke="${c}" stroke-width="${size*0.0833}" fill="none" stroke-linecap="butt"/>`
   ).join('');
 
   // Needle
@@ -3545,7 +3594,7 @@ function tpiGaugeSVG(score, color, size=120) {
 
   const h = (cy + r*0.25).toFixed(0);
   return `<svg viewBox="0 0 ${size} ${h}" width="${size}" height="${h}" style="display:block">
-    <path d="${arc(-1,1,r)}" stroke="rgba(255,255,255,.06)" stroke-width="${size*0.07}" fill="none"/>
+    <path d="${arc(-1,1,r)}" stroke="rgba(255,255,255,.06)" stroke-width="${size*0.0833}" fill="none"/>
     ${zArcs}
     ${ticks}
     <line x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${nx.toFixed(2)}" y2="${ny.toFixed(2)}" stroke="${color}" stroke-width="2" stroke-linecap="round"/>
@@ -4702,7 +4751,6 @@ function renderPiCycle(price,ma111,ma350x2,hist) {
     '<div style="text-align:center;margin-bottom:12px">'+
     '<div style="font-size:1.8rem;margin-bottom:4px">π</div>'+
     '<div style="font-family:var(--mono);font-size:1.3rem;font-weight:700;color:'+color+'">'+state+'</div>'+
-    '<div style="font-family:var(--mono);font-size:8px;color:var(--t2);letter-spacing:1.5px;margin-top:3px">PI CYCLE TOP</div>'+
     '<div style="display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border-radius:20px;margin-top:8px;font-family:var(--mono);font-size:9px;font-weight:700;color:'+color+';background:'+color+'18;border:1px solid '+color+'35">'+(crossed?'⚠️ CROSSED':Math.abs(gap)<5?'↔ CONVERGING':'✓ SEPARATED')+'</div>'+
     '</div>'+
     '<div style="padding:0 4px;margin-bottom:12px">'+
@@ -4730,7 +4778,6 @@ function renderPuell(price,puell,hist) {
     '<div style="text-align:center;margin-bottom:12px">'+
     '<div style="font-size:1.8rem;margin-bottom:4px">⛏</div>'+
     '<div style="font-family:var(--mono);font-size:1.3rem;font-weight:700;color:'+zone.color+'">'+puell.toFixed(3)+'</div>'+
-    '<div style="font-family:var(--mono);font-size:8px;color:var(--t2);letter-spacing:1.5px;margin-top:3px">PUELL MULTIPLE</div>'+
     '<div style="display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border-radius:20px;margin-top:8px;font-family:var(--mono);font-size:9px;font-weight:700;color:'+zone.color+';background:'+zone.color+'18;border:1px solid '+zone.color+'35">'+zone.label+'</div>'+
     '</div>'+
     '<div style="padding:0 4px;margin-bottom:12px">'+
