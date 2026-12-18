@@ -24,6 +24,14 @@ const ENDPOINTS = {
   'zona-btc':      { ttl: 3600, params: { historico: ['1'] } },
   'mapa/bitcoin':  { ttl: 60,   params: MAPA_PARAMS },
   'mapa/ethereum': { ttl: 60,   params: MAPA_PARAMS },
+  // ── EXPLORACIÓN TEMPORAL — sin integrar al dashboard todavía ──
+  // Habilitados solo para inspeccionar el formato real de respuesta.
+  // TTL corto (no-store) para no gastar caché en algo que puede quitarse.
+  // Quitar de aquí cuando termine la exploración o se decida integrar
+  // formalmente con su propio TTL y validación de parámetros.
+  'funding':       { ttl: 0, params: {} },
+  'senales':       { ttl: 0, params: {} },
+  'rango':         { ttl: 0, params: {} },
 };
 
 function fail(res, status, codigo, mensaje) {
