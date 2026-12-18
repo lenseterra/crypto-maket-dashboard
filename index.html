@@ -1888,6 +1888,8 @@ const T = {
     liq_prox_alert:    'Strong {side} zone at {p}% from price',
     liq_chart_title:   '24H PRICE (1H CANDLES) WITH LIQUIDATION ZONES',
     liq_bias_prox:     'Bias weighted by proximity: only zones within ±5% of price count, nearer zones weigh more. Weak and adjacent zones are merged.',
+    liq_back:          '⏪ Back to last available map',
+    liq_cached:        'Showing the last map that loaded (saved at {h}). It updates automatically when the connection returns.',
     liq_nx_badge:      'NEXOTRADE',
     liq_nx_asof:       'data as of',
     liq_nx_levels:     'LIQUIDATION ZONES',
@@ -2145,6 +2147,8 @@ const T = {
     liq_prox_alert:    'Zona {side} fuerte a {p}% del precio',
     liq_chart_title:   'PRECIO 24H (VELAS 1H) CON ZONAS DE LIQUIDACIÓN',
     liq_bias_prox:     'Sesgo ponderado por cercanía: solo cuentan las zonas a ±5% del precio, las más cercanas pesan más. Las zonas débiles y contiguas se fusionan.',
+    liq_back:          '⏪ Volver al último mapa disponible',
+    liq_cached:        'Mostrando el último mapa que cargó (guardado a las {h}). Se actualiza solo cuando vuelva la conexión.',
     liq_nx_badge:      'NEXOTRADE',
     liq_nx_asof:       'datos de las',
     liq_nx_levels:     'ZONAS DE LIQUIDACIÓN',
@@ -2814,7 +2818,17 @@ function showLiqUnavailable() {
   const b = $('liqBadge');
   if (b) { b.textContent = 'N/D'; b.style.background = 'var(--r3)'; b.style.color = 'var(--r1)'; }
   const el = $('liqPanel');
-  if (el) el.innerHTML = `<div class="err-box"><div class="err-msg">${t('liq_unavail')}</div><button class="retry-btn" onclick="loadLiquidationMap()">${t('retry')}</button></div>`;
+  const lg = nx.lastGood;
+  const back = lg ? `<button class="retry-btn" style="margin-left:6px" onclick="restoreLastLiqMap()">${t('liq_back')} (${lg.coin === 'ethereum' ? 'ETH' : 'BTC'} ${lg.horizon.toUpperCase()} · ${new Date(lg.t).toLocaleTimeString(_lang === 'es' ? 'es-CO' : 'en-US', { hour: '2-digit', minute: '2-digit' })})</button>` : '';
+  if (el) el.innerHTML = `<div class="err-box"><div class="err-msg">${t('liq_unavail')}</div><button class="retry-btn" onclick="loadLiquidationMap()">${t('retry')}</button>${back}</div>`;
+}
+
+// Vuelve al último mapa que sí cargó (guardado en memoria de la sesión)
+function restoreLastLiqMap() {
+  const lg = nx.lastGood; if (!lg) return;
+  nx.liqCoin = lg.coin; nx.liqHorizon = lg.horizon; nx.liq = lg.data; nx.price = lg.price; nx.kl = lg.kl;
+  nx.fromCache = lg.t;
+  renderNexoLiq();
 }
 
 async function loadLiquidationMap() {
@@ -2830,6 +2844,8 @@ async function loadLiquidationMap() {
     if (kl && Array.isArray(kl)) nx.kl = { sym: sym, t: Date.now(), closes: kl.map(c => +c[4]), highs: kl.map(c => +c[2]), lows: kl.map(c => +c[3]) };
     nx.liq = data;
     nx.price = parseFloat(priceRes.price) || 0;
+    nx.fromCache = false;
+    nx.lastGood = { coin: nx.liqCoin, horizon: nx.liqHorizon, data: data, price: nx.price, kl: nx.kl, t: Date.now() };
     renderNexoLiq();
   } catch (e) {
     console.warn('[NexoTrade mapa] ' + (e.status || '') + ' ' + (e.codigo || '') + ' ' + e.message);
@@ -2911,6 +2927,7 @@ function renderNexoLiq() {
   const footer = `
     <div style="font-family:var(--mono);font-size:9px;color:var(--t2);margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">
       ${t('liq_nx_src')}${asof ? ' · ' + t('liq_nx_asof') + ' ' + asof : ''}${d.vieja ? ' · <span style="color:var(--y1)">' + t('liq_nx_stale') + '</span>' : ''}
+      ${nx.fromCache ? '<div style="color:var(--y1);margin-top:4px">⏪ ' + t('liq_cached').replace('{h}', new Date(nx.fromCache).toLocaleTimeString(_lang === 'es' ? 'es-CO' : 'en-US', { hour: '2-digit', minute: '2-digit' })) + '</div>' : ''}
     </div>`;
 
   if (!zones.length || !price) {
