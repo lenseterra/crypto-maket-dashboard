@@ -1349,7 +1349,7 @@ body::before {
     <div class="panel">
       <div class="ph">
         <div class="pt"><div class="pdot" style="background:var(--r1)"></div>MAPA LIQUIDACIONES BTC</div>
-        <span class="pbadge" style="background:var(--r3);color:var(--r1)">ESTIMADO</span>
+        <span class="pbadge" id="liqBadge" style="background:var(--r3);color:var(--r1)">ESTIMADO</span>
       </div>
       <div class="pb" id="liqPanel">
         <div class="sk sk-line sk-full" style="margin-bottom:6px"></div>
@@ -1359,6 +1359,18 @@ body::before {
       </div>
     </div>
 
+  </div>
+
+  <!-- ZONA BTC — NexoTrade (puntaje 1-100 vs últimos 4 años) -->
+  <div class="panel" style="margin-bottom:14px">
+    <div class="ph">
+      <div class="pt"><div class="pdot" style="background:var(--p1)"></div><span id="zbTitle">ZONA BTC</span></div>
+      <span class="pbadge" id="zbBadge" style="background:rgba(213,0,249,.08);color:var(--p1)">DIARIO</span>
+    </div>
+    <div class="pb" id="zonaBtcPanel">
+      <div class="sk sk-line" style="height:70px;margin-bottom:10px"></div>
+      <div class="sk sk-line sk-full"></div>
+    </div>
   </div>
 
   <!-- ══════════════════════════════════════════════════
@@ -1701,6 +1713,7 @@ body::before {
       <a href="https://binance-docs.github.io/apidocs/" target="_blank" class="f-api">Binance Public API ↗</a>
       <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" class="f-api">Alternative.me ↗</a>
       <a href="https://coingecko.com" target="_blank" class="f-api">CoinGecko ↗</a>
+      <a href="https://nexotrade.com" target="_blank" rel="noopener" class="f-api">NexoTrade ↗</a>
     </div>
     <div class="f-disc">⚠️ Solo educativo. Liquidations estimadas. No es asesoría financiera.</div>
   </div>
@@ -1837,6 +1850,32 @@ const T = {
     liq_note:          '▲ CURRENT PRICE ▲ — Red bars (SHORTS) liquidated if price RISES · Green (LONGS) if price FALLS',
     liq_disclaimer:    '⚠️ Estimated amounts. For exact data use CoinGlass.com',
     liq_err:           'Error building map.',
+    liq_nx_badge:      'NEXOTRADE',
+    liq_nx_asof:       'data as of',
+    liq_nx_levels:     'LIQUIDATION ZONES',
+    liq_nx_price:      '▲ CURRENT PRICE ▲',
+    liq_nx_note:       'Red = SHORT zones (liquidated if price RISES) · Green = LONG zones (liquidated if it FALLS). Bar and totals = zone strength (how strongly liquidations cluster), not USD.',
+    liq_nx_src:        'Source: NexoTrade',
+    liq_nx_stale:      '⚠️ Data may be delayed',
+    liq_nx_none:       'No active liquidation zones right now.',
+    liq_nx_balanced:   'Liquidity is balanced above and below price: no clear incentive to sweep either side.',
+    zb_title:          'BITCOIN ZONE · VS LAST 4 YEARS',
+    zb_badge:          'DAILY',
+    zb_note:           '1 = very low vs its last 4 years · 100 = very high. Historical reference, not a buy/sell signal.',
+    zb_parts:          'WHAT MAKES UP THE SCORE',
+    zb_p_mayer:        'Mayer Multiple',
+    zb_p_semanas200:   '200-week average',
+    zb_p_funding:      'Funding',
+    zb_p_miedo:        'Fear',
+    zb_p_potencia:     'Power',
+    zb_p_maximo:       'High',
+    zb_p_rsiSemanal:   'Weekly RSI',
+    zb_p_rsiDiario:    'Daily RSI',
+    zb_p_bollinger:    'Bollinger',
+    zb_vs:             'vs {d}d ago',
+    zb_stale:          '⚠️ Data may be delayed',
+    zb_err:            'Bitcoin Zone is temporarily unavailable.',
+    zb_src:            'Source: NexoTrade · Fear & Greed Index: Alternative.me',
     /* OI panel */
     oi_header:         'OPEN POSITIONS — PERPETUAL FUTURES',
     oi_total:          'TOTAL:',
@@ -2058,6 +2097,32 @@ const T = {
     liq_note:          '▲ PRECIO ACTUAL ▲ — Rojos (SHORTS) se liquidan si SUBE · Verdes (LONGS) se liquidan si BAJA',
     liq_disclaimer:    '⚠️ Montos estimados. Para datos exactos usar CoinGlass.com',
     liq_err:           'Error construyendo mapa.',
+    liq_nx_badge:      'NEXOTRADE',
+    liq_nx_asof:       'datos de las',
+    liq_nx_levels:     'ZONAS DE LIQUIDACIÓN',
+    liq_nx_price:      '▲ PRECIO ACTUAL ▲',
+    liq_nx_note:       'Rojo = zonas SHORT (se liquidan si el precio SUBE) · Verde = zonas LONG (se liquidan si BAJA). Barra y totales = fuerza de la zona (qué tan concentradas están las liquidaciones), no USD.',
+    liq_nx_src:        'Fuente: NexoTrade',
+    liq_nx_stale:      '⚠️ Los datos pueden estar atrasados',
+    liq_nx_none:       'No hay zonas de liquidación activas ahora.',
+    liq_nx_balanced:   'La liquidez está equilibrada arriba y abajo del precio: no hay un incentivo claro para barrer ningún lado.',
+    zb_title:          'ZONA BTC · VS ÚLTIMOS 4 AÑOS',
+    zb_badge:          'DIARIO',
+    zb_note:           '1 = muy bajo frente a sus últimos 4 años · 100 = muy alto. Referencia histórica, no una señal de compra o venta.',
+    zb_parts:          'DE QUÉ SE COMPONE EL PUNTAJE',
+    zb_p_mayer:        'Múltiplo de Mayer',
+    zb_p_semanas200:   'Media de 200 semanas',
+    zb_p_funding:      'Funding',
+    zb_p_miedo:        'Miedo',
+    zb_p_potencia:     'Potencia',
+    zb_p_maximo:       'Máximo',
+    zb_p_rsiSemanal:   'RSI semanal',
+    zb_p_rsiDiario:    'RSI diario',
+    zb_p_bollinger:    'Bollinger',
+    zb_vs:             'vs hace {d}d',
+    zb_stale:          '⚠️ Los datos pueden estar atrasados',
+    zb_err:            'La Zona BTC no está disponible por ahora.',
+    zb_src:            'Fuente: NexoTrade · Índice de Miedo y Codicia: Alternative.me',
     oi_header:         'POSICIONES ABIERTAS — FUTUROS PERPETUOS',
     oi_total:          'TOTAL:',
     oi_err:            'Datos de OI no disponibles.',
@@ -2177,6 +2242,7 @@ function toggleLang() {
   renderFundingRate();
   renderLongShort();
   renderOI();
+  try { if (nx.liq) renderNexoLiq(); if (nx.zona) renderZonaBtc(); } catch(e) {}
   computeSignal();
   // re-render static UI strings
   updateStaticUI();
@@ -2632,8 +2698,9 @@ async function loadVolumeSpikes() {
    Endpoint: /api/v3/depth — Sin API key
    + estimación basada en precio actual
 ════════════════════════════════ */
-async function loadLiquidationMap() {
+async function loadLiquidationMapEstimate() {
   try {
+    setLiqBadge(false);
     const [depthRes, priceRes] = await Promise.all([
       fetch('https://api.binance.com/api/v3/depth?symbol=BTCUSDT&limit=20'),
       fetch('https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT')
@@ -2725,6 +2792,238 @@ async function loadLiquidationMap() {
   } catch(e) {
     $('liqPanel').innerHTML = `<div class="err-box"><div class="err-msg">${t('liq_err')}</div><button class="retry-btn" onclick="loadLiquidationMap()">${t('retry')}</button></div>`;
   }
+}
+
+/* ════════════════════════════════════════════════════
+   NEXOTRADE — Mapa de liquidaciones real + Zona BTC
+   Proxy: /api/nexotrade  (key solo en Vercel: NEXOTRADE_API_KEY)
+   Si el proxy falla (sin key, rango insuficiente, límite),
+   el mapa cae al estimado de arriba y la Zona BTC muestra
+   un aviso genérico al público (detalle en la consola).
+════════════════════════════════════════════════════ */
+const nx = { liqHorizon: '1h', liq: null, price: 0, zona: null };
+
+async function nxFetch(endpoint, params) {
+  const qs = new URLSearchParams(Object.assign({ endpoint: endpoint }, params || {}));
+  const r = await fetch('/api/nexotrade?' + qs.toString());
+  let body = null;
+  try { body = await r.json(); } catch (e) {}
+  if (!r.ok) {
+    const e = (body && body.error) || {};
+    const err = new Error(e.mensaje || ('HTTP ' + r.status));
+    err.status = r.status; err.codigo = e.codigo;
+    throw err;
+  }
+  return body;
+}
+
+function setLiqBadge(real) {
+  const b = $('liqBadge'); if (!b) return;
+  b.textContent = real ? t('liq_nx_badge') : 'ESTIMADO';
+  b.style.background = real ? 'var(--g3)' : 'var(--r3)';
+  b.style.color      = real ? 'var(--g1)' : 'var(--r1)';
+}
+
+function setLiqHorizon(h) {
+  nx.liqHorizon = h;
+  loadLiquidationMap();
+}
+
+async function loadLiquidationMap() {
+  try {
+    const [data, priceRes] = await Promise.all([
+      nxFetch('mapa/bitcoin', { horizonte: nx.liqHorizon }),
+      fetch('https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT').then(r => r.json())
+    ]);
+    nx.liq = data;
+    nx.price = parseFloat(priceRes.price) || 0;
+    renderNexoLiq();
+  } catch (e) {
+    nx.liq = null;
+    console.warn('[NexoTrade mapa] ' + (e.status || '') + ' ' + (e.codigo || '') + ' ' + e.message);
+    return loadLiquidationMapEstimate();
+  }
+}
+
+function nxSide(z) {
+  const s = String(z.lado || '').toLowerCase();
+  if (s.indexOf('larg') === 0) return 'LONGS';
+  if (s.indexOf('cort') === 0) return 'SHORTS';
+  return null;
+}
+
+function renderNexoLiq() {
+  const d = nx.liq;
+  const el = $('liqPanel');
+  if (!d || !Array.isArray(d.zonas) || !el) return;
+  setLiqBadge(true);
+
+  const price = nx.price;
+  const zones = d.zonas.map(z => ({
+    lo: +z.desde, hi: +z.hasta, side: nxSide(z),
+    str: Math.max(0, +z.fuerza || 0), conf: +z.confianza, st: z.estado
+  })).filter(z => z.side && isFinite(z.lo) && isFinite(z.hi) && (!z.st || z.st === 'activa'));
+
+  const hzBtn = h => `<button onclick="setLiqHorizon('${h}')" style="font-family:var(--mono);font-size:9px;padding:2px 8px;border-radius:4px;cursor:pointer;border:1px solid ${nx.liqHorizon===h?'var(--b1)':'var(--b2)'};background:${nx.liqHorizon===h?'var(--b3)':'transparent'};color:${nx.liqHorizon===h?'var(--b1)':'var(--t2)'}">${h.toUpperCase()}</button>`;
+  const asofDate = d.datosDe ? new Date(d.datosDe) : null;
+  const asof = asofDate && isFinite(asofDate) ? asofDate.toLocaleTimeString(_lang === 'es' ? 'es-CO' : 'en-US', { hour: '2-digit', minute: '2-digit' }) : '';
+  const header = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-family:var(--mono);font-size:9px;color:var(--t2)">
+      <span>${t('liq_nx_levels')} <span style="display:inline-flex;gap:4px;margin-left:6px">${hzBtn('1h')}${hzBtn('4h')}</span></span>
+      <span>BTC: <span style="color:var(--y1)">$${price.toLocaleString('en',{maximumFractionDigits:0})}</span></span>
+    </div>`;
+  const footer = `
+    <div style="font-family:var(--mono);font-size:9px;color:var(--t2);margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">
+      ${t('liq_nx_src')}${asof ? ' · ' + t('liq_nx_asof') + ' ' + asof : ''}${d.vieja ? ' · <span style="color:var(--y1)">' + t('liq_nx_stale') + '</span>' : ''}
+    </div>`;
+
+  if (!zones.length) {
+    state.liqBias = null;
+    el.innerHTML = header + `<div style="font-family:var(--mono);font-size:10px;color:var(--t2);text-align:center;padding:16px">${t('liq_nx_none')}</div>` + footer;
+    return;
+  }
+
+  // Totales por lado (suma de fuerza) y sesgo — misma semántica que el estimado:
+  // más liquidez SHORT sobre el precio = incentivo alcista.
+  const totalShorts = zones.filter(z => z.side === 'SHORTS').reduce((s, z) => s + z.str, 0);
+  const totalLongs  = zones.filter(z => z.side === 'LONGS' ).reduce((s, z) => s + z.str, 0);
+  const grand = (totalShorts + totalLongs) || 1;
+  const shortsPct = Math.round(totalShorts / grand * 100);
+  const longsPct  = 100 - shortsPct;
+  state.liqBias = totalShorts >= totalLongs ? 'SHORT_HEAVY' : 'LONG_HEAVY';
+
+  const biasToShorts = totalShorts >= totalLongs;
+  const lo = Math.min(totalShorts, totalLongs), hi = Math.max(totalShorts, totalLongs);
+  const biasRatio = lo > 0 ? (hi / lo).toFixed(1) : '∞';
+  const bNC  = biasToShorts ? 'var(--r1)' : 'var(--g1)';
+  const bNB  = biasToShorts ? 'rgba(255,23,68,.07)' : 'rgba(0,230,118,.07)';
+  const bNBD = biasToShorts ? 'rgba(255,23,68,.2)'  : 'rgba(0,230,118,.2)';
+  const balanced = lo > 0 && hi / lo < 1.15;
+  const biasText = balanced ? t('liq_nx_balanced') : (biasToShorts ? t('liq_bias_short') : t('liq_bias_long')).replace('{r}', biasRatio);
+
+  // Las 14 zonas más fuertes, ordenadas de mayor a menor precio, con el precio actual intercalado.
+  const top = zones.slice().sort((a, b) => b.str - a.str).slice(0, 14)
+                   .sort((a, b) => (b.lo + b.hi) - (a.lo + a.hi));
+  const k = n => '$' + (n / 1000).toFixed(1) + 'K';
+  const priceRow = `
+    <div class="liq-row liq-current" style="justify-content:center">
+      <span class="liq-curr-label">${t('liq_nx_price')} ${price ? '$' + price.toLocaleString('en',{maximumFractionDigits:0}) : ''}</span>
+    </div>`;
+  let rows = '', marked = !price;
+  top.forEach(z => {
+    if (!marked && (z.lo + z.hi) / 2 < price) { rows += priceRow; marked = true; }
+    const shorts = z.side === 'SHORTS';
+    const op = isFinite(z.conf) ? (0.45 + 0.55 * Math.max(0, Math.min(1, z.conf))).toFixed(2) : '0.8';
+    const w = Math.min(100, z.str).toFixed(0);
+    rows += `
+      <div class="liq-row" title="${isFinite(z.conf) ? 'conf. ' + Math.round(z.conf * 100) + '%' : ''}">
+        <div class="liq-side" style="color:${shorts?'var(--r1)':'var(--g1)'}">${shorts?'SHORTS':'LONGS'}</div>
+        <div class="liq-price" style="width:118px;color:${shorts?'var(--r2)':'var(--g2)'}">${k(z.lo)}–${(z.hi/1000).toFixed(1)}K</div>
+        <div class="liq-bar-wrap"><div class="liq-bar-fill" style="width:${w}%;background:${shorts?'rgba(255,23,68,'+op+')':'rgba(0,230,118,'+op+')'}"></div></div>
+        <div class="liq-amount" style="width:34px;color:${shorts?'var(--r1)':'var(--g1)'}">${Math.round(z.str)}</div>
+      </div>`;
+  });
+  if (!marked) rows += priceRow;
+
+  el.innerHTML = `
+    <div class="liq-totals">
+      <div class="liq-total-box" style="border-color:rgba(255,23,68,.25);background:rgba(255,23,68,.06)">
+        <div class="liq-total-label" style="color:var(--r1)">${t('liq_total_shorts')}</div>
+        <div class="liq-total-val"   style="color:var(--r1)">${Math.round(totalShorts)}</div>
+        <div class="liq-total-sub"   style="color:var(--r2)">${shortsPct}${t('liq_short_sub')}</div>
+      </div>
+      <div class="liq-total-box" style="border-color:rgba(0,230,118,.25);background:rgba(0,230,118,.06)">
+        <div class="liq-total-label" style="color:var(--g1)">${t('liq_total_longs')}</div>
+        <div class="liq-total-val"   style="color:var(--g1)">${Math.round(totalLongs)}</div>
+        <div class="liq-total-sub"   style="color:var(--g2)">${longsPct}${t('liq_long_sub')}</div>
+      </div>
+    </div>
+    <div class="liq-bias" style="color:${bNC};background:${bNB};border-color:${bNBD}">${t('liq_bias_label')} ${biasText}</div>
+    ${header}
+    <div style="padding:5px 10px;background:rgba(255,215,64,.06);border:1px solid rgba(255,215,64,.12);border-radius:6px;font-family:var(--mono);font-size:8.5px;color:var(--y1);margin-bottom:8px">${t('liq_nx_note')}</div>
+    <div class="liq-levels">${rows}</div>
+    ${footer}`;
+}
+
+/* ── ZONA BTC ── */
+function zbColor(n) {
+  return n < 20 ? '#00e676' : n < 40 ? '#00b0ff' : n < 60 ? '#ffd740' : n < 80 ? '#ff6d00' : '#ff1744';
+}
+
+function zbGaugeSVG(score, color) {
+  const cx = 90, cy = 78, r = 64;
+  const pol = p => { const a = Math.PI - p * Math.PI; return { x: cx + r * Math.cos(a), y: cy - r * Math.sin(a) }; };
+  const arc = (a, b) => { const p1 = pol(a), p2 = pol(b); return `M${p1.x.toFixed(1)},${p1.y.toFixed(1)} A${r},${r} 0 0 1 ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`; };
+  const cols = ['#00e676', '#00b0ff', '#ffd740', '#ff6d00', '#ff1744'];
+  const segs = cols.map((c, i) => `<path d="${arc(i / 5, (i + 1) / 5)}" stroke="${c}" stroke-width="10" fill="none" opacity=".75"/>`).join('');
+  const pct = Math.max(0, Math.min(1, (score - 1) / 99));
+  const ang = Math.PI - pct * Math.PI, len = r * 0.8;
+  return `<svg viewBox="0 0 180 88" width="180" height="88" style="display:block">
+    <path d="${arc(0, 1)}" stroke="rgba(255,255,255,.06)" stroke-width="10" fill="none"/>
+    ${segs}
+    <line x1="${cx}" y1="${cy}" x2="${(cx + len * Math.cos(ang)).toFixed(1)}" y2="${(cy - len * Math.sin(ang)).toFixed(1)}" stroke="${color}" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="${cx}" cy="${cy}" r="5" fill="${color}"/><circle cx="${cx}" cy="${cy}" r="2" fill="var(--bg)"/>
+  </svg>`;
+}
+
+async function loadZonaBtc() {
+  try {
+    nx.zona = await nxFetch('zona-btc');
+    renderZonaBtc();
+  } catch (e) {
+    nx.zona = null;
+    console.warn('[NexoTrade zona-btc] ' + (e.status || '') + ' ' + (e.codigo || '') + ' ' + e.message);
+    const el = $('zonaBtcPanel');
+    if (el) el.innerHTML = `<div class="err-box"><div class="err-msg">${t('zb_err')}</div><button class="retry-btn" onclick="loadZonaBtc()">${t('retry')}</button></div>`;
+  }
+}
+
+function renderZonaBtc() {
+  const d = nx.zona, el = $('zonaBtcPanel');
+  if (!d || !d.hoy || !el) return;
+  const h = d.hoy, score = Math.round(+h.nota);
+  if (!isFinite(score)) return;
+  const color = zbColor(score);
+  const tr = $('zbTitle'); if (tr) tr.textContent = t('zb_title');
+  const bd = $('zbBadge'); if (bd) bd.textContent = t('zb_badge');
+
+  const WORDS = { muy: 'very', baja: 'low', bajo: 'low', media: 'mid', medio: 'mid', alta: 'high', alto: 'high' };
+  const band = String(h.tramo || '').split('-').map(w => _lang === 'en' ? (WORDS[w] || w) : w).join(' ');
+  const deltas = (Array.isArray(h.comparaciones) ? h.comparaciones : []).map(c => {
+    const df = +c.diferencia;
+    if (!isFinite(df)) return '';
+    const col = df > 0 ? 'var(--r2)' : df < 0 ? 'var(--g2)' : 'var(--t2)';
+    return `<span style="color:${col}">${df > 0 ? '▲' : df < 0 ? '▼' : '•'} ${Math.abs(df)}</span> <span style="color:var(--t2)">${t('zb_vs').replace('{d}', c.dias)}</span>`;
+  }).filter(Boolean).join(' &nbsp;·&nbsp; ');
+
+  const parts = Object.keys(d.partes || {}).map(key => {
+    const v = Math.max(0, Math.min(100, +d.partes[key]));
+    if (!isFinite(v)) return '';
+    const label = T[_lang]['zb_p_' + key] || key;
+    return `<div style="margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--t1);margin-bottom:3px"><span>${label}</span><span style="color:${zbColor(v)}">${Math.round(v)}</span></div>
+      <div style="height:6px;background:var(--bg2);border-radius:3px;overflow:hidden"><div style="height:100%;width:${v}%;background:${zbColor(v)};opacity:.8"></div></div>
+    </div>`;
+  }).join('');
+
+  el.innerHTML = `
+    <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:center">
+      <div style="text-align:center;min-width:180px">
+        ${zbGaugeSVG(score, color)}
+        <div style="font-family:var(--mono);font-size:2rem;font-weight:700;line-height:1;color:${color};margin-top:2px">${score}</div>
+        <div style="font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:${color};margin-top:4px">${band}</div>
+        <div style="font-family:var(--mono);font-size:9px;margin-top:6px">${deltas}</div>
+      </div>
+      <div style="flex:1;min-width:240px">
+        <div style="font-family:var(--mono);font-size:9px;letter-spacing:1.5px;color:var(--t2);margin-bottom:8px">${t('zb_parts')}</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:2px 20px">${parts}</div>
+        <div style="font-family:var(--mono);font-size:9px;color:var(--t2);margin-top:6px">${t('zb_note')}</div>
+      </div>
+    </div>
+    <div style="font-family:var(--mono);font-size:9px;color:var(--t2);margin-top:10px;padding-top:8px;border-top:1px solid var(--border)">
+      ${t('zb_src')}${d.atrasada ? ' · <span style="color:var(--y1)">' + t('zb_stale') + '</span>' : ''}
+      &nbsp;<a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener" style="color:var(--b1)">Alternative.me ↗</a>
+    </div>`;
 }
 
 /* ════════════════════════════════
@@ -3088,6 +3387,9 @@ try{applyLang();}catch(e){}
 refreshAll();
 // MVRV loads independently — does NOT block main dashboard
 setTimeout(() => { try { loadMVRV(); } catch(e) {} }, 2000);
+// Zona BTC cambia una vez al día (el proxy la cachea 1 h): no necesita el ciclo de 30 s
+loadZonaBtc();
+setInterval(loadZonaBtc, 30 * 60 * 1000);
 
 // Auto-refresh REST APIs every 30 seconds
 // (WebSocket stays always-on for real-time trades)
@@ -6039,6 +6341,7 @@ function _aiCtx() {
   if(s.macd) lines.push('MACD 4H: hist '+(s.macd.hist>=0?'+':'')+s.macd.hist.toFixed(2)+(s.macd.bullish?' [BULLISH]':' [BEARISH]')+(s.macd.crossed?' CROSSOVER!':''));
   if(s.vix  !== undefined && s.vix !== null) lines.push('Volatility: '+s.vix.toFixed(1)+'% ('+( s.vix<50?'LOW':s.vix<80?'NORMAL':s.vix<120?'HIGH':'EXTREME')+')');
   if(s.liqBias) lines.push('Sesgo liquidaciones BTC: ' + (s.liqBias==='SHORT_HEAVY'?t('liq_short_heavy'):t('liq_long_heavy')));
+  if(nx.zona && nx.zona.hoy) lines.push('Zona BTC (NexoTrade, 1-100 vs últimos 4 años): ' + nx.zona.hoy.nota + ' [' + nx.zona.hoy.tramo + ']');
   return lines.join('\n') || 'Datos del dashboard cargando...';
 }
 
