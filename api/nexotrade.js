@@ -19,19 +19,13 @@ const MAPA_PARAMS = {
 };
 
 // Allowlist exacta: endpoint → TTL de caché CDN (s) y valores permitidos por parámetro.
-// zona-btc y Fear & Greed cambian una vez al día; el mapa se actualiza en vivo.
+// zona-btc y Fear & Greed cambian una vez al día; el mapa se actualiza en vivo;
+// funding es la media de 8h, cambia poco — 5 min de caché es de sobra.
 const ENDPOINTS = {
   'zona-btc':      { ttl: 3600, params: { historico: ['1'] } },
   'mapa/bitcoin':  { ttl: 60,   params: MAPA_PARAMS },
   'mapa/ethereum': { ttl: 60,   params: MAPA_PARAMS },
-  // ── EXPLORACIÓN TEMPORAL — sin integrar al dashboard todavía ──
-  // Habilitados solo para inspeccionar el formato real de respuesta.
-  // TTL corto (no-store) para no gastar caché en algo que puede quitarse.
-  // Quitar de aquí cuando termine la exploración o se decida integrar
-  // formalmente con su propio TTL y validación de parámetros.
-  'funding':       { ttl: 0, params: {} },
-  'senales':       { ttl: 0, params: {} },
-  'rango':         { ttl: 0, params: {} },
+  'funding':       { ttl: 300,  params: {} },
 };
 
 function fail(res, status, codigo, mensaje) {

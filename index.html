@@ -1307,6 +1307,18 @@ body::before {
 
   </div>
 
+  <!-- FUNDING HISTÓRICO — NexoTrade (media 8h, 12 monedas + serie BTC 30d) -->
+  <div class="panel" style="margin-bottom:14px">
+    <div class="ph">
+      <div class="pt"><div class="pdot" style="background:var(--p1)"></div><span id="fhTitle">FUNDING HISTÓRICO</span></div>
+      <span class="pbadge" style="background:rgba(213,0,249,.08);color:var(--p1)">NEXOTRADE · 8H</span>
+    </div>
+    <div class="pb" id="fundingHistPanel">
+      <div class="sk sk-line" style="height:50px;margin-bottom:10px"></div>
+      <div class="sk sk-line sk-full"></div>
+    </div>
+  </div>
+
   <!-- ROW 3: Whale Alerts | Volume Spike -->
   <div class="g2" style="margin-bottom:14px">
 
@@ -1790,6 +1802,11 @@ const T = {
     fr_note_danger:   'Danger zone: FR > +0.10% = overleveraged market',
     fr_note_opp:      'Opportunity: very negative FR = possible short squeeze',
     fr_note_desc:     'Current funding — positive = longs pay · negative = shorts pay',
+    /* funding historical (NexoTrade) */
+    fh_title:         'HISTORICAL FUNDING (8H AVG)',
+    fh_desc:          '8h average funding rate across 12 coins · 30-day BTC history',
+    fh_btc_series:    'BTC — last 30 days',
+    fh_err:           'Could not load NexoTrade historical funding.',
     /* whale panel */
     whale_thresh:     'ALERT IF TICK VOLUME >',
     whale_apply:      'APPLY',
@@ -2040,6 +2057,10 @@ const T = {
     fr_note_danger:   'Danger zone: FR > +0.10% = mercado sobreapalancado',
     fr_note_opp:      'Oportunidad: FR muy negativo = posible short squeeze',
     fr_note_desc:     'Funding actual — positivo = longs pagan · negativo = shorts pagan',
+    fh_title:         'FUNDING HISTÓRICO (MEDIA 8H)',
+    fh_desc:          'Media de funding rate a 8h en 12 monedas · histórico BTC de 30 días',
+    fh_btc_series:    'BTC — últimos 30 días',
+    fh_err:           'No se pudo cargar el funding histórico de NexoTrade.',
     whale_thresh:     'ALERTA SI VOLUMEN TICK >',
     whale_apply:      'APLICAR',
     whale_connect:    'Conectando WebSocket de trades...',
@@ -2952,6 +2973,56 @@ function renderNexoLiq() {
     ${footer}`;
 }
 
+/* ── FUNDING HISTÓRICO (NexoTrade) ── */
+let fh = null;
+
+async function loadFundingHist() {
+  try {
+    fh = await nxFetch('funding');
+    renderFundingHist();
+  } catch (e) {
+    fh = null;
+    console.warn('[NexoTrade funding] ' + (e.status || '') + ' ' + (e.codigo || '') + ' ' + e.message);
+    const el = $('fundingHistPanel');
+    if (el) el.innerHTML = `<div class="err-box"><div class="err-msg">${t('fh_err')}</div><button class="retry-btn" onclick="loadFundingHist()">${t('retry')}</button></div>`;
+  }
+}
+
+function renderFundingHist() {
+  const el = $('fundingHistPanel');
+  if (!fh || !Array.isArray(fh.monedas) || !el) return;
+
+  const tt = $('fhTitle'); if (tt) tt.textContent = t('fh_title');
+
+  // Mini-tabla de las 12 monedas (media 8h, en %)
+  const coins = fh.monedas.map(m => {
+    const pct = (+m.media8h) * 100;
+    if (!isFinite(pct)) return '';
+    const color = pct > 0.05 ? 'var(--r1)' : pct < -0.02 ? 'var(--g1)' : 'var(--t3)';
+    return `<div class="fr-item" title="${m.moneda} · media 8h">
+      <div class="fr-sym">${m.moneda}</div>
+      <div class="fr-val" style="color:${color};font-size:11px">${pct > 0 ? '+' : ''}${pct.toFixed(4)}%</div>
+    </div>`;
+  }).join('');
+
+  // Serie histórica de BTC → sparkline
+  const serie = (fh.serie && Array.isArray(fh.serie.tramos)) ? fh.serie.tramos : [];
+  const values = serie.map(x => +x.media).filter(isFinite);
+  const spark = values.length > 5 ? sparklineSVG(values, 'var(--p1)', 560, 50) : '';
+  const lastPct = values.length ? (values[values.length - 1] * 100) : null;
+
+  el.innerHTML = `
+    <div style="font-family:var(--mono);font-size:9px;color:var(--t2);margin-bottom:10px;letter-spacing:1px">${t('fh_desc')}</div>
+    <div class="fr-grid" style="margin-bottom:14px">${coins}</div>
+    <div style="padding-top:10px;border-top:1px solid var(--border)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-family:var(--mono);font-size:9px;color:var(--t2)">
+        <span>${t('fh_btc_series')}</span>
+        ${lastPct !== null ? `<span style="color:var(--p1)">${lastPct > 0 ? '+' : ''}${lastPct.toFixed(4)}%</span>` : ''}
+      </div>
+      ${spark}
+    </div>`;
+}
+
 /* ── ZONA BTC ── */
 function zbColor(n) {
   return n < 20 ? '#00e676' : n < 40 ? '#00b0ff' : n < 60 ? '#ffd740' : n < 80 ? '#ff6d00' : '#ff1744';
@@ -3397,6 +3468,9 @@ setTimeout(() => { try { loadMVRV(); } catch(e) {} }, 2000);
 // Zona BTC cambia una vez al día (el proxy la cachea 1 h): no necesita el ciclo de 30 s
 loadZonaBtc();
 setInterval(loadZonaBtc, 30 * 60 * 1000);
+// Funding histórico (media 8h, NexoTrade): tampoco necesita el ciclo de 30 s
+loadFundingHist();
+setInterval(loadFundingHist, 30 * 60 * 1000);
 
 // Auto-refresh REST APIs every 30 seconds
 // (WebSocket stays always-on for real-time trades)
