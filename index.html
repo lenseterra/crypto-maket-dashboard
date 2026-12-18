@@ -1850,7 +1850,8 @@ const T = {
     liq_note:          '▲ CURRENT PRICE ▲ — Red bars (SHORTS) liquidated if price RISES · Green (LONGS) if price FALLS',
     liq_disclaimer:    '⚠️ Estimated amounts. For exact data use CoinGlass.com',
     liq_err:           'Error building map.',
-    liq_nx_badge:      'LIVE · NEXOTRADE',
+    liq_nx_badge:      'NEXOTRADE',
+    liq_nx_asof:       'data as of',
     liq_nx_levels:     'LIQUIDATION ZONES',
     liq_nx_price:      '▲ CURRENT PRICE ▲',
     liq_nx_note:       'Red = SHORT zones (liquidated if price RISES) · Green = LONG zones (liquidated if it FALLS). Bar and totals = zone strength (how strongly liquidations cluster), not USD.',
@@ -1866,6 +1867,11 @@ const T = {
     zb_p_semanas200:   '200-week average',
     zb_p_funding:      'Funding',
     zb_p_miedo:        'Fear',
+    zb_p_potencia:     'Power',
+    zb_p_maximo:       'High',
+    zb_p_rsiSemanal:   'Weekly RSI',
+    zb_p_rsiDiario:    'Daily RSI',
+    zb_p_bollinger:    'Bollinger',
     zb_vs:             'vs {d}d ago',
     zb_stale:          '⚠️ Data may be delayed',
     zb_err:            'Bitcoin Zone is temporarily unavailable.',
@@ -2091,7 +2097,8 @@ const T = {
     liq_note:          '▲ PRECIO ACTUAL ▲ — Rojos (SHORTS) se liquidan si SUBE · Verdes (LONGS) se liquidan si BAJA',
     liq_disclaimer:    '⚠️ Montos estimados. Para datos exactos usar CoinGlass.com',
     liq_err:           'Error construyendo mapa.',
-    liq_nx_badge:      'EN VIVO · NEXOTRADE',
+    liq_nx_badge:      'NEXOTRADE',
+    liq_nx_asof:       'datos de las',
     liq_nx_levels:     'ZONAS DE LIQUIDACIÓN',
     liq_nx_price:      '▲ PRECIO ACTUAL ▲',
     liq_nx_note:       'Rojo = zonas SHORT (se liquidan si el precio SUBE) · Verde = zonas LONG (se liquidan si BAJA). Barra y totales = fuerza de la zona (qué tan concentradas están las liquidaciones), no USD.',
@@ -2107,6 +2114,11 @@ const T = {
     zb_p_semanas200:   'Media de 200 semanas',
     zb_p_funding:      'Funding',
     zb_p_miedo:        'Miedo',
+    zb_p_potencia:     'Potencia',
+    zb_p_maximo:       'Máximo',
+    zb_p_rsiSemanal:   'RSI semanal',
+    zb_p_rsiDiario:    'RSI diario',
+    zb_p_bollinger:    'Bollinger',
     zb_vs:             'vs hace {d}d',
     zb_stale:          '⚠️ Los datos pueden estar atrasados',
     zb_err:            'La Zona BTC no está disponible por ahora.',
@@ -2853,6 +2865,8 @@ function renderNexoLiq() {
   })).filter(z => z.side && isFinite(z.lo) && isFinite(z.hi) && (!z.st || z.st === 'activa'));
 
   const hzBtn = h => `<button onclick="setLiqHorizon('${h}')" style="font-family:var(--mono);font-size:9px;padding:2px 8px;border-radius:4px;cursor:pointer;border:1px solid ${nx.liqHorizon===h?'var(--b1)':'var(--b2)'};background:${nx.liqHorizon===h?'var(--b3)':'transparent'};color:${nx.liqHorizon===h?'var(--b1)':'var(--t2)'}">${h.toUpperCase()}</button>`;
+  const asofDate = d.datosDe ? new Date(d.datosDe) : null;
+  const asof = asofDate && isFinite(asofDate) ? asofDate.toLocaleTimeString(_lang === 'es' ? 'es-CO' : 'en-US', { hour: '2-digit', minute: '2-digit' }) : '';
   const header = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-family:var(--mono);font-size:9px;color:var(--t2)">
       <span>${t('liq_nx_levels')} <span style="display:inline-flex;gap:4px;margin-left:6px">${hzBtn('1h')}${hzBtn('4h')}</span></span>
@@ -2860,7 +2874,7 @@ function renderNexoLiq() {
     </div>`;
   const footer = `
     <div style="font-family:var(--mono);font-size:9px;color:var(--t2);margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">
-      ${t('liq_nx_src')} ${d.vieja ? ' · <span style="color:var(--y1)">' + t('liq_nx_stale') + '</span>' : ''}
+      ${t('liq_nx_src')}${asof ? ' · ' + t('liq_nx_asof') + ' ' + asof : ''}${d.vieja ? ' · <span style="color:var(--y1)">' + t('liq_nx_stale') + '</span>' : ''}
     </div>`;
 
   if (!zones.length) {
@@ -2973,7 +2987,8 @@ function renderZonaBtc() {
   const tr = $('zbTitle'); if (tr) tr.textContent = t('zb_title');
   const bd = $('zbBadge'); if (bd) bd.textContent = t('zb_badge');
 
-  const band = String(h.tramo || '');
+  const WORDS = { muy: 'very', baja: 'low', bajo: 'low', media: 'mid', medio: 'mid', alta: 'high', alto: 'high' };
+  const band = String(h.tramo || '').split('-').map(w => _lang === 'en' ? (WORDS[w] || w) : w).join(' ');
   const deltas = (Array.isArray(h.comparaciones) ? h.comparaciones : []).map(c => {
     const df = +c.diferencia;
     if (!isFinite(df)) return '';
@@ -3001,7 +3016,7 @@ function renderZonaBtc() {
       </div>
       <div style="flex:1;min-width:240px">
         <div style="font-family:var(--mono);font-size:9px;letter-spacing:1.5px;color:var(--t2);margin-bottom:8px">${t('zb_parts')}</div>
-        ${parts}
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:2px 20px">${parts}</div>
         <div style="font-family:var(--mono);font-size:9px;color:var(--t2);margin-top:6px">${t('zb_note')}</div>
       </div>
     </div>
