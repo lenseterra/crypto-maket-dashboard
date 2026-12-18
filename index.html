@@ -1307,8 +1307,8 @@ body::before {
 
   </div>
 
-  <!-- ROW 3: Whale Alerts | Volume Spike | Liquidation Map -->
-  <div class="g3" style="margin-bottom:14px">
+  <!-- ROW 3: Whale Alerts | Volume Spike -->
+  <div class="g2" style="margin-bottom:14px">
 
     <!-- WHALE / MOVIMIENTO MASIVO ALERT -->
     <div class="panel">
@@ -1345,20 +1345,20 @@ body::before {
       </div>
     </div>
 
-    <!-- LIQUIDATION MAP -->
-    <div class="panel">
-      <div class="ph">
-        <div class="pt"><div class="pdot" style="background:var(--r1)"></div>MAPA LIQUIDACIONES BTC</div>
-        <span class="pbadge" id="liqBadge" style="background:var(--r3);color:var(--r1)">ESTIMADO</span>
-      </div>
-      <div class="pb" id="liqPanel">
-        <div class="sk sk-line sk-full" style="margin-bottom:6px"></div>
-        <div class="sk sk-line sk-full" style="margin-bottom:6px"></div>
-        <div class="sk sk-line sk-full" style="margin-bottom:6px"></div>
-        <div class="sk sk-line sk-full"></div>
-      </div>
-    </div>
+  </div>
 
+  <!-- LIQUIDATION MAP — panel propio horizontal -->
+  <div class="panel" style="margin-bottom:14px">
+    <div class="ph">
+      <div class="pt"><div class="pdot" style="background:var(--r1)"></div>MAPA LIQUIDACIONES BTC</div>
+      <span class="pbadge" id="liqBadge" style="background:var(--r3);color:var(--r1)">ESTIMADO</span>
+    </div>
+    <div class="pb" id="liqPanel">
+      <div class="sk sk-line sk-full" style="margin-bottom:6px"></div>
+      <div class="sk sk-line sk-full" style="margin-bottom:6px"></div>
+      <div class="sk sk-line sk-full" style="margin-bottom:6px"></div>
+      <div class="sk sk-line sk-full"></div>
+    </div>
   </div>
 
   <!-- ZONA BTC — NexoTrade (puntaje 1-100 vs últimos 4 años) -->
@@ -2778,8 +2778,8 @@ async function loadLiquidationMapEstimate() {
         ${t('liq_bias_label')} ${biasText}
       </div>
       <!-- HEADER -->
-      <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-family:var(--mono);font-size:9px;color:var(--t2)">
-        <span>${t('liq_levels')}</span>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-family:var(--mono);font-size:9px;color:var(--t2)">
+        <span>${t('liq_levels')} <span style="display:inline-flex;gap:4px;margin-left:6px">${hzBtn('1h')}${hzBtn('4h')}</span></span>
         <span>BTC: <span style="color:var(--y1)">$${currentPrice.toLocaleString('en',{maximumFractionDigits:0})}</span></span>
       </div>
       <div style="padding:5px 10px;background:rgba(255,215,64,.06);border:1px solid rgba(255,215,64,.12);border-radius:6px;font-family:var(--mono);font-size:8.5px;color:var(--y1);margin-bottom:8px">
@@ -2803,6 +2803,10 @@ async function loadLiquidationMapEstimate() {
 ════════════════════════════════════════════════════ */
 const nx = { liqHorizon: '1h', liq: null, price: 0, zona: null };
 
+function hzBtn(h) {
+  return `<button onclick="setLiqHorizon('${h}')" style="font-family:var(--mono);font-size:9px;padding:2px 8px;border-radius:4px;cursor:pointer;border:1px solid ${nx.liqHorizon===h?'var(--b1)':'var(--b2)'};background:${nx.liqHorizon===h?'var(--b3)':'transparent'};color:${nx.liqHorizon===h?'var(--b1)':'var(--t2)'}">${h.toUpperCase()}</button>`;
+}
+
 async function nxFetch(endpoint, params) {
   const qs = new URLSearchParams(Object.assign({ endpoint: endpoint }, params || {}));
   const r = await fetch('/api/nexotrade?' + qs.toString());
@@ -2825,11 +2829,13 @@ function setLiqBadge(real) {
 }
 
 function setLiqHorizon(h) {
+  if (nx.liqHorizon === h || nx.liqLoading) return; // evita requests duplicados por clics repetidos
   nx.liqHorizon = h;
   loadLiquidationMap();
 }
 
 async function loadLiquidationMap() {
+  nx.liqLoading = true;
   try {
     const [data, priceRes] = await Promise.all([
       nxFetch('mapa/bitcoin', { horizonte: nx.liqHorizon }),
@@ -2842,6 +2848,8 @@ async function loadLiquidationMap() {
     nx.liq = null;
     console.warn('[NexoTrade mapa] ' + (e.status || '') + ' ' + (e.codigo || '') + ' ' + e.message);
     return loadLiquidationMapEstimate();
+  } finally {
+    nx.liqLoading = false;
   }
 }
 
@@ -2864,7 +2872,6 @@ function renderNexoLiq() {
     str: Math.max(0, +z.fuerza || 0), conf: +z.confianza, st: z.estado
   })).filter(z => z.side && isFinite(z.lo) && isFinite(z.hi) && (!z.st || z.st === 'activa'));
 
-  const hzBtn = h => `<button onclick="setLiqHorizon('${h}')" style="font-family:var(--mono);font-size:9px;padding:2px 8px;border-radius:4px;cursor:pointer;border:1px solid ${nx.liqHorizon===h?'var(--b1)':'var(--b2)'};background:${nx.liqHorizon===h?'var(--b3)':'transparent'};color:${nx.liqHorizon===h?'var(--b1)':'var(--t2)'}">${h.toUpperCase()}</button>`;
   const asofDate = d.datosDe ? new Date(d.datosDe) : null;
   const asof = asofDate && isFinite(asofDate) ? asofDate.toLocaleTimeString(_lang === 'es' ? 'es-CO' : 'en-US', { hour: '2-digit', minute: '2-digit' }) : '';
   const header = `
@@ -3008,7 +3015,7 @@ function renderZonaBtc() {
 
   el.innerHTML = `
     <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:center">
-      <div style="text-align:center;min-width:180px">
+      <div style="text-align:center;width:180px;flex:0 0 auto">
         ${zbGaugeSVG(score, color)}
         <div style="font-family:var(--mono);font-size:2rem;font-weight:700;line-height:1;color:${color};margin-top:2px">${score}</div>
         <div style="font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:${color};margin-top:4px">${band}</div>
