@@ -1450,7 +1450,7 @@ body::before {
   <div class="panel" style="margin-bottom:14px">
     <div class="ph">
       <div class="pt"><div class="pdot" style="background:var(--r1)"></div>MAPA LIQUIDACIONES BTC</div>
-      <span class="pbadge" id="liqBadge" style="background:var(--r3);color:var(--r1)">ESTIMADO</span>
+      <span class="pbadge" id="liqBadge" style="background:var(--b3);color:var(--b1)">…</span>
     </div>
     <div class="pb" id="liqPanel">
       <div class="sk sk-line sk-full" style="margin-bottom:6px"></div>
@@ -1884,6 +1884,10 @@ const T = {
     liq_note:          '▲ CURRENT PRICE ▲ — Red bars (SHORTS) liquidated if price RISES · Green (LONGS) if price FALLS',
     liq_disclaimer:    '⚠️ Estimated amounts. For exact data use CoinGlass.com',
     liq_err:           'Error building map.',
+    liq_unavail:       'Liquidation map unavailable right now. Retrying automatically.',
+    liq_prox_alert:    'Strong {side} zone at {p}% from price',
+    liq_chart_title:   '24H PRICE (1H CANDLES) WITH LIQUIDATION ZONES',
+    liq_bias_prox:     'Bias weighted by proximity: only zones within ±5% of price count, nearer zones weigh more. Weak and adjacent zones are merged.',
     liq_nx_badge:      'NEXOTRADE',
     liq_nx_asof:       'data as of',
     liq_nx_levels:     'LIQUIDATION ZONES',
@@ -2137,6 +2141,10 @@ const T = {
     liq_note:          '▲ PRECIO ACTUAL ▲ — Rojos (SHORTS) se liquidan si SUBE · Verdes (LONGS) se liquidan si BAJA',
     liq_disclaimer:    '⚠️ Montos estimados. Para datos exactos usar CoinGlass.com',
     liq_err:           'Error construyendo mapa.',
+    liq_unavail:       'Mapa de liquidaciones no disponible por ahora. Reintentando automáticamente.',
+    liq_prox_alert:    'Zona {side} fuerte a {p}% del precio',
+    liq_chart_title:   'PRECIO 24H (VELAS 1H) CON ZONAS DE LIQUIDACIÓN',
+    liq_bias_prox:     'Sesgo ponderado por cercanía: solo cuentan las zonas a ±5% del precio, las más cercanas pesan más. Las zonas débiles y contiguas se fusionan.',
     liq_nx_badge:      'NEXOTRADE',
     liq_nx_asof:       'datos de las',
     liq_nx_levels:     'ZONAS DE LIQUIDACIÓN',
@@ -2740,121 +2748,6 @@ async function loadVolumeSpikes() {
   }
 }
 
-/* ════════════════════════════════
-   API 6 — BINANCE: Mapa de Liquidaciones
-   Construido desde orderbook depth
-   Endpoint: /api/v3/depth — Sin API key
-   + estimación basada en precio actual
-════════════════════════════════ */
-async function loadLiquidationMapEstimate() {
-  try {
-    setLiqBadge(false);
-    const [depthRes, priceRes] = await Promise.all([
-      fetch('https://api.binance.com/api/v3/depth?symbol=BTCUSDT&limit=20'),
-      fetch('https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT')
-    ]);
-    const depth = await depthRes.json();
-    const priceData = await priceRes.json();
-    const currentPrice = parseFloat(priceData.price);
-
-    const genLiqLevels = (price) => {
-      const result = [];
-      [2, 3, 5, 8].forEach(p => {
-        const seed1 = Math.abs(Math.sin(price * p * 1.3)) * 80 + 20;
-        const seed2 = Math.abs(Math.sin(price * p * 0.7)) * 80 + 20;
-        result.push({ price: price*(1+p/100), amount: seed1*1e6, side:'SHORTS', pct:p });
-        result.push({ price: price*(1-p/100), amount: seed2*1e6, side:'LONGS',  pct:p });
-      });
-      return result.sort((a,b)=>b.price-a.price);
-    };
-
-    const liqLevels = genLiqLevels(currentPrice);
-    const maxLiq = Math.max(...liqLevels.map(l=>l.amount));
-
-    // ── Calcular totales ──
-    const totalShorts = liqLevels.filter(l=>l.side==='SHORTS').reduce((s,l)=>s+l.amount,0);
-    const totalLongs  = liqLevels.filter(l=>l.side==='LONGS' ).reduce((s,l)=>s+l.amount,0);
-    const grandTotal  = totalShorts + totalLongs;
-    const shortsPct   = ((totalShorts/grandTotal)*100).toFixed(0);
-    const longsPct    = ((totalLongs /grandTotal)*100).toFixed(0);
-
-    // Guardar bias en state para el checklist
-    state.liqBias = totalShorts >= totalLongs ? 'SHORT_HEAVY' : 'LONG_HEAVY';
-
-    // ── Nota de sesgo ──
-    const biasToShorts = totalShorts >= totalLongs;
-    const biasRatio    = biasToShorts ? (totalShorts/totalLongs).toFixed(1) : (totalLongs/totalShorts).toFixed(1);
-    const bNC = biasToShorts ? 'var(--r1)' : 'var(--g1)';
-    const bNB = biasToShorts ? 'rgba(255,23,68,.07)' : 'rgba(0,230,118,.07)';
-    const bNBD= biasToShorts ? 'rgba(255,23,68,.2)'  : 'rgba(0,230,118,.2)';
-    const biasText = biasToShorts
-      ? t('liq_bias_short').replace('{r}',biasRatio)
-      : t('liq_bias_long').replace('{r}',biasRatio);
-
-    const liqRowEst = l => {
-      const barW = (l.amount/maxLiq*100).toFixed(0);
-      const color = l.side==='SHORTS' ? 'rgba(255,23,68,0.7)' : 'rgba(0,230,118,0.7)';
-      return `
-        <div class="liq-row">
-          <div class="liq-side" style="color:${l.side==='SHORTS'?'var(--r1)':'var(--g1)'};font-family:var(--mono);font-size:9px">${l.side}</div>
-          <div class="liq-price" style="color:${l.side==='SHORTS'?'var(--r2)':'var(--g2)'}">$${l.price.toLocaleString('en',{maximumFractionDigits:0})}</div>
-          <div class="liq-bar-wrap">
-            <div class="liq-bar-fill" style="width:${barW}%;background:${color}">
-              ${barW>20?`<span class="liq-bar-val">${fmt(l.amount)}</span>`:''}
-            </div>
-          </div>
-          <div class="liq-amount" style="color:${l.side==='SHORTS'?'var(--r1)':'var(--g1)'};">${fmt(l.amount)}</div>
-        </div>`;
-    };
-    const estShorts = liqLevels.filter(l=>l.side==='SHORTS').sort((a,b)=>a.pct-b.pct);
-    const estLongs  = liqLevels.filter(l=>l.side==='LONGS' ).sort((a,b)=>a.pct-b.pct);
-    const rows = `
-      <div class="liq-cols">
-        <div class="liq-col">
-          <div class="liq-col-head" style="color:var(--r1)">SHORTS</div>
-          ${estShorts.map(liqRowEst).join('')}
-        </div>
-        <div class="liq-col">
-          <div class="liq-col-head" style="color:var(--g1)">LONGS</div>
-          ${estLongs.map(liqRowEst).join('')}
-        </div>
-      </div>`;
-
-    $('liqPanel').innerHTML = `
-      <!-- TOTALES -->
-      <div class="liq-totals">
-        <div class="liq-total-box" style="border-color:rgba(255,23,68,.25);background:rgba(255,23,68,.06)">
-          <div class="liq-total-label" style="color:var(--r1)">${t('liq_total_shorts')}</div>
-          <div class="liq-total-val"   style="color:var(--r1)">${fmt(totalShorts)}</div>
-          <div class="liq-total-sub"   style="color:var(--r2)">${shortsPct}${t('liq_short_sub')}</div>
-        </div>
-        <div class="liq-total-box" style="border-color:rgba(0,230,118,.25);background:rgba(0,230,118,.06)">
-          <div class="liq-total-label" style="color:var(--g1)">${t('liq_total_longs')}</div>
-          <div class="liq-total-val"   style="color:var(--g1)">${fmt(totalLongs)}</div>
-          <div class="liq-total-sub"   style="color:var(--g2)">${longsPct}${t('liq_long_sub')}</div>
-        </div>
-      </div>
-      <!-- BIAS -->
-      <div class="liq-bias" style="color:${bNC};background:${bNB};border-color:${bNBD}">
-        ${t('liq_bias_label')} ${biasText}
-      </div>
-      <!-- HEADER -->
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-family:var(--mono);font-size:9px;color:var(--t2)">
-        <span>${t('liq_levels')} <span style="display:inline-flex;gap:4px;margin-left:6px">${hzBtn('1h')}${hzBtn('4h')}</span></span>
-        <span>BTC: <span style="color:var(--y1)">$${currentPrice.toLocaleString('en',{maximumFractionDigits:0})}</span></span>
-      </div>
-      <div style="padding:5px 10px;background:rgba(255,215,64,.06);border:1px solid rgba(255,215,64,.12);border-radius:6px;font-family:var(--mono);font-size:8.5px;color:var(--y1);margin-bottom:8px">
-        ${t('liq_note')}
-      </div>
-      ${rows}
-      <div style="font-family:var(--mono);font-size:9px;color:var(--t2);margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">
-        ${t('liq_disclaimer')}
-      </div>`;
-  } catch(e) {
-    $('liqPanel').innerHTML = `<div class="err-box"><div class="err-msg">${t('liq_err')}</div><button class="retry-btn" onclick="loadLiquidationMap()">${t('retry')}</button></div>`;
-  }
-}
-
 /* ════════════════════════════════════════════════════
    NEXOTRADE — Mapa de liquidaciones real + Zona BTC
    Proxy: /api/nexotrade  (key solo en Vercel: NEXOTRADE_API_KEY)
@@ -2862,7 +2755,7 @@ async function loadLiquidationMapEstimate() {
    el mapa cae al estimado de arriba y la Zona BTC muestra
    un aviso genérico al público (detalle en la consola).
 ════════════════════════════════════════════════════ */
-const nx = { liqHorizon: '1h', liq: null, price: 0, zona: null };
+const nx = { liqHorizon: '1h', liqCoin: 'bitcoin', liq: null, price: 0, zona: null, kl: null };
 
 function hzBtn(h) {
   return `<button onclick="setLiqHorizon('${h}')" style="font-family:var(--mono);font-size:9px;padding:2px 8px;border-radius:4px;cursor:pointer;border:1px solid ${nx.liqHorizon===h?'var(--b1)':'var(--b2)'};background:${nx.liqHorizon===h?'var(--b3)':'transparent'};color:${nx.liqHorizon===h?'var(--b1)':'var(--t2)'}">${h.toUpperCase()}</button>`;
@@ -2895,30 +2788,101 @@ function setLiqHorizon(h) {
   loadLiquidationMap();
 }
 
-async function loadLiquidationMap() {
-  nx.liqLoading = true;
-  try {
-    const [data, priceRes] = await Promise.all([
-      nxFetch('mapa/bitcoin', { horizonte: nx.liqHorizon }),
-      fetch('https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT').then(r => r.json())
-    ]);
-    nx.liq = data;
-    nx.price = parseFloat(priceRes.price) || 0;
-    renderNexoLiq();
-  } catch (e) {
-    nx.liq = null;
-    console.warn('[NexoTrade mapa] ' + (e.status || '') + ' ' + (e.codigo || '') + ' ' + e.message);
-    return loadLiquidationMapEstimate();
-  } finally {
-    nx.liqLoading = false;
-  }
-}
-
 function nxSide(z) {
   const s = String(z.lado || '').toLowerCase();
   if (s.indexOf('larg') === 0) return 'LONGS';
   if (s.indexOf('cort') === 0) return 'SHORTS';
   return null;
+}
+
+function coinBtn(c, label) {
+  const on = nx.liqCoin === c;
+  return `<button onclick="setLiqCoin('${c}')" style="font-family:var(--mono);font-size:9px;padding:2px 8px;border-radius:4px;cursor:pointer;border:1px solid ${on?'var(--y1)':'var(--b2)'};background:${on?'rgba(255,215,64,.12)':'transparent'};color:${on?'var(--y1)':'var(--t2)'}">${label}</button>`;
+}
+
+function setLiqCoin(c) {
+  if (nx.liqCoin === c || nx.liqLoading) return;
+  nx.liqCoin = c;
+  nx.kl = null;
+  loadLiquidationMap();
+}
+
+// Estado de "mapa no disponible": sin datos inventados, sin sesgo para el checklist.
+function showLiqUnavailable() {
+  state.liqBias = null;
+  nx.liq = null;
+  const b = $('liqBadge');
+  if (b) { b.textContent = 'N/D'; b.style.background = 'var(--r3)'; b.style.color = 'var(--r1)'; }
+  const el = $('liqPanel');
+  if (el) el.innerHTML = `<div class="err-box"><div class="err-msg">${t('liq_unavail')}</div><button class="retry-btn" onclick="loadLiquidationMap()">${t('retry')}</button></div>`;
+}
+
+async function loadLiquidationMap() {
+  nx.liqLoading = true;
+  const sym = nx.liqCoin === 'ethereum' ? 'ETHUSDT' : 'BTCUSDT';
+  try {
+    const needKl = !nx.kl || nx.kl.sym !== sym || (Date.now() - nx.kl.t) > 5 * 60 * 1000;
+    const [data, priceRes, kl] = await Promise.all([
+      nxFetch('mapa/' + nx.liqCoin, { horizonte: nx.liqHorizon }),
+      fetch('https://api.binance.com/api/v3/ticker/price?symbol=' + sym).then(r => r.json()),
+      needKl ? fetch('https://api.binance.com/api/v3/klines?symbol=' + sym + '&interval=1h&limit=24').then(r => r.json()).catch(() => null) : Promise.resolve(null)
+    ]);
+    if (kl && Array.isArray(kl)) nx.kl = { sym: sym, t: Date.now(), closes: kl.map(c => +c[4]), highs: kl.map(c => +c[2]), lows: kl.map(c => +c[3]) };
+    nx.liq = data;
+    nx.price = parseFloat(priceRes.price) || 0;
+    renderNexoLiq();
+  } catch (e) {
+    console.warn('[NexoTrade mapa] ' + (e.status || '') + ' ' + (e.codigo || '') + ' ' + e.message);
+    showLiqUnavailable();
+  } finally {
+    nx.liqLoading = false;
+  }
+}
+
+// Fusiona zonas contiguas del mismo lado (hueco <= 0.15% del precio) y descarta las muy débiles.
+function mergeLiqZones(zones, price) {
+  const gap = price * 0.0015, out = [];
+  ['SHORTS', 'LONGS'].forEach(side => {
+    const zs = zones.filter(z => z.side === side).sort((a, b) => a.lo - b.lo);
+    let cur = null;
+    zs.forEach(z => {
+      if (cur && z.lo <= cur.hi + gap) {
+        cur.hi = Math.max(cur.hi, z.hi);
+        cur.str = Math.min(100, cur.str + z.str);
+        cur.conf = isFinite(cur.conf) && isFinite(z.conf) ? Math.max(cur.conf, z.conf) : (isFinite(cur.conf) ? cur.conf : z.conf);
+      } else { if (cur) out.push(cur); cur = Object.assign({}, z); }
+    });
+    if (cur) out.push(cur);
+  });
+  return out.filter(z => z.str >= 8);
+}
+
+function liqMiniChart(zones, price) {
+  const k = nx.kl;
+  if (!k || !k.closes || k.closes.length < 2 || !price) return '';
+  const W = 600, H = 150, padR = 54;
+  const span = Math.max(0.04, Math.max(...k.highs) / price - 1, 1 - Math.min(...k.lows) / price) * 1.15;
+  const yMax = price * (1 + span), yMin = price * (1 - span);
+  const y = p => (H - (Math.min(yMax, Math.max(yMin, p)) - yMin) / (yMax - yMin) * H).toFixed(1);
+  const x = i => (i / (k.closes.length - 1) * (W - padR)).toFixed(1);
+  const bands = zones.filter(z => z.hi >= yMin && z.lo <= yMax).map(z => {
+    const y1 = +y(z.hi), y2 = +y(z.lo), hgt = Math.max(2, y2 - y1);
+    const col = z.side === 'SHORTS' ? '255,23,68' : '0,230,118';
+    const op = (0.08 + 0.4 * Math.min(1, z.str / 100)).toFixed(2);
+    return `<rect x="0" y="${y1}" width="${W - padR}" height="${hgt.toFixed(1)}" fill="rgba(${col},${op})"/>`;
+  }).join('');
+  const line = k.closes.map((c, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(c)).join(' ');
+  const py = y(price);
+  return `
+    <div style="margin:6px 0 10px">
+      <div style="font-family:var(--mono);font-size:8.5px;color:var(--t2);margin-bottom:4px">${t('liq_chart_title')}</div>
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;background:var(--bg2);border-radius:6px" preserveAspectRatio="none">
+        ${bands}
+        <line x1="0" x2="${W - padR}" y1="${py}" y2="${py}" stroke="rgba(255,215,64,.55)" stroke-dasharray="4 3" stroke-width="1"/>
+        <path d="${line}" fill="none" stroke="var(--b1)" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
+        <text x="${W - padR + 4}" y="${+py + 3}" fill="#ffd740" font-size="10" font-family="monospace">$${(price/1000).toFixed(1)}K</text>
+      </svg>
+    </div>`;
 }
 
 function renderNexoLiq() {
@@ -2927,75 +2891,106 @@ function renderNexoLiq() {
   if (!d || !Array.isArray(d.zonas) || !el) return;
   setLiqBadge(true);
 
+  const isBtc = nx.liqCoin !== 'ethereum';
+  const coinLbl = isBtc ? 'BTC' : 'ETH';
   const price = nx.price;
-  const zones = d.zonas.map(z => ({
+  const raw = d.zonas.map(z => ({
     lo: +z.desde, hi: +z.hasta, side: nxSide(z),
     str: Math.max(0, +z.fuerza || 0), conf: +z.confianza, st: z.estado
   })).filter(z => z.side && isFinite(z.lo) && isFinite(z.hi) && (!z.st || z.st === 'activa'));
+  const zones = mergeLiqZones(raw, price || 1);
 
   const asofDate = d.datosDe ? new Date(d.datosDe) : null;
   const asof = asofDate && isFinite(asofDate) ? asofDate.toLocaleTimeString(_lang === 'es' ? 'es-CO' : 'en-US', { hour: '2-digit', minute: '2-digit' }) : '';
   const header = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-family:var(--mono);font-size:9px;color:var(--t2)">
-      <span>${t('liq_nx_levels')} <span style="display:inline-flex;gap:4px;margin-left:6px">${hzBtn('1h')}${hzBtn('4h')}</span></span>
-      <span>BTC: <span style="color:var(--y1)">$${price.toLocaleString('en',{maximumFractionDigits:0})}</span></span>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-family:var(--mono);font-size:9px;color:var(--t2);flex-wrap:wrap;gap:6px">
+      <span>${t('liq_nx_levels')} <span style="display:inline-flex;gap:4px;margin-left:6px">${hzBtn('1h')}${hzBtn('4h')}</span>
+        <span style="display:inline-flex;gap:4px;margin-left:6px">${coinBtn('bitcoin','BTC')}${coinBtn('ethereum','ETH')}</span></span>
+      <span>${coinLbl}: <span style="color:var(--y1)">$${price.toLocaleString('en',{maximumFractionDigits:isBtc?0:1})}</span></span>
     </div>`;
   const footer = `
     <div style="font-family:var(--mono);font-size:9px;color:var(--t2);margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">
       ${t('liq_nx_src')}${asof ? ' · ' + t('liq_nx_asof') + ' ' + asof : ''}${d.vieja ? ' · <span style="color:var(--y1)">' + t('liq_nx_stale') + '</span>' : ''}
     </div>`;
 
-  if (!zones.length) {
-    state.liqBias = null;
+  if (!zones.length || !price) {
+    if (isBtc) state.liqBias = null;
     el.innerHTML = header + `<div style="font-family:var(--mono);font-size:10px;color:var(--t2);text-align:center;padding:16px">${t('liq_nx_none')}</div>` + footer;
     return;
   }
 
-  // Totales por lado (suma de fuerza) y sesgo — misma semántica que el estimado:
-  // más liquidez SHORT sobre el precio = incentivo alcista.
+  // Distancia al precio (0 si el precio está dentro de la zona) y % firmado al centro de la zona
+  zones.forEach(z => {
+    z.mid = (z.lo + z.hi) / 2;
+    z.pct = (z.mid - price) / price * 100;
+    z.edge = price >= z.lo && price <= z.hi ? 0 : Math.min(Math.abs(z.lo - price), Math.abs(z.hi - price)) / price * 100;
+  });
+
+  // Totales por lado (todas las zonas visibles)
   const totalShorts = zones.filter(z => z.side === 'SHORTS').reduce((s, z) => s + z.str, 0);
   const totalLongs  = zones.filter(z => z.side === 'LONGS' ).reduce((s, z) => s + z.str, 0);
   const grand = (totalShorts + totalLongs) || 1;
   const shortsPct = Math.round(totalShorts / grand * 100);
   const longsPct  = 100 - shortsPct;
-  state.liqBias = totalShorts >= totalLongs ? 'SHORT_HEAVY' : 'LONG_HEAVY';
 
-  const biasToShorts = totalShorts >= totalLongs;
-  const lo = Math.min(totalShorts, totalLongs), hi = Math.max(totalShorts, totalLongs);
+  // Sesgo ponderado por cercanía: solo zonas dentro de ±5%, con peso decreciente al alejarse
+  const W = 5;
+  const wt = z => Math.abs(z.pct) <= W ? z.str * (1 - Math.abs(z.pct) / W) : 0;
+  const pS = zones.filter(z => z.side === 'SHORTS').reduce((s, z) => s + wt(z), 0);
+  const pL = zones.filter(z => z.side === 'LONGS' ).reduce((s, z) => s + wt(z), 0);
+  const noBias = (pS + pL) === 0;
+  const biasToShorts = pS >= pL;
+  if (isBtc) state.liqBias = noBias ? null : (biasToShorts ? 'SHORT_HEAVY' : 'LONG_HEAVY');
+  const lo = Math.min(pS, pL), hi = Math.max(pS, pL);
   const biasRatio = lo > 0 ? (hi / lo).toFixed(1) : '∞';
   const bNC  = biasToShorts ? 'var(--r1)' : 'var(--g1)';
   const bNB  = biasToShorts ? 'rgba(255,23,68,.07)' : 'rgba(0,230,118,.07)';
   const bNBD = biasToShorts ? 'rgba(255,23,68,.2)'  : 'rgba(0,230,118,.2)';
-  const balanced = lo > 0 && hi / lo < 1.15;
+  const balanced = noBias || (lo > 0 && hi / lo < 1.15);
   const biasText = balanced ? t('liq_nx_balanced') : (biasToShorts ? t('liq_bias_short') : t('liq_bias_long')).replace('{r}', biasRatio);
 
-  // Las zonas más fuertes de cada lado, más cercanas al precio primero (2 columnas: SHORTS | LONGS).
-  const k = n => '$' + (n / 1000).toFixed(1) + 'K';
+  // Zona más cercana y fuerte de cada lado (fuerza >= 50% de la mayor de ese lado)
+  const nearestStrong = side => {
+    const zs = zones.filter(z => z.side === side);
+    if (!zs.length) return null;
+    const mx = Math.max(...zs.map(z => z.str));
+    return zs.filter(z => z.str >= mx * 0.5).sort((a, b) => a.edge - b.edge)[0] || null;
+  };
+  const nsS = nearestStrong('SHORTS'), nsL = nearestStrong('LONGS');
+
+  // Alerta de proximidad: zona fuerte a menos de 1% del precio
+  const ALERT = 1;
+  const alerts = [nsS, nsL].filter(z => z && z.edge <= ALERT && z.str >= 25).map(z =>
+    t('liq_prox_alert').replace('{side}', z.side).replace('{p}', (z.pct >= 0 ? '+' : '') + z.pct.toFixed(1)));
+  const alertHtml = alerts.length ? `<div style="padding:6px 10px;border-radius:6px;border:1px solid rgba(255,215,64,.45);background:rgba(255,215,64,.1);font-family:var(--mono);font-size:9.5px;color:var(--y1);margin-bottom:8px">⚠️ ${alerts.join(' · ')}</div>` : '';
+
+  const f = n => isBtc ? '$' + (n / 1000).toFixed(1) + 'K' : '$' + Math.round(n).toLocaleString('en');
   const liqRow = z => {
     const shorts = z.side === 'SHORTS';
     const op = isFinite(z.conf) ? (0.45 + 0.55 * Math.max(0, Math.min(1, z.conf))).toFixed(2) : '0.8';
     const w = Math.min(100, z.str).toFixed(0);
+    const hl = (z === nsS || z === nsL);
+    const hlStyle = hl ? `border-color:${shorts?'rgba(255,23,68,.6)':'rgba(0,230,118,.6)'};background:${shorts?'rgba(255,23,68,.06)':'rgba(0,230,118,.06)'}` : '';
     return `
-      <div class="liq-row" title="${isFinite(z.conf) ? 'conf. ' + Math.round(z.conf * 100) + '%' : ''}">
-        <div class="liq-side" style="color:${shorts?'var(--r1)':'var(--g1)'}">${shorts?'SHORTS':'LONGS'}</div>
-        <div class="liq-price" style="width:110px;color:${shorts?'var(--r2)':'var(--g2)'}">${k(z.lo)}–${(z.hi/1000).toFixed(1)}K</div>
+      <div class="liq-row" style="${hlStyle}" title="${isFinite(z.conf) ? 'conf. ' + Math.round(z.conf * 100) + '%' : ''}">
+        <div class="liq-price" style="width:104px;color:${shorts?'var(--r2)':'var(--g2)'}">${f(z.lo)}–${isBtc ? (z.hi/1000).toFixed(1) + 'K' : Math.round(z.hi).toLocaleString('en')}</div>
+        <div class="liq-side" style="width:44px;color:var(--t2)">${(z.pct >= 0 ? '+' : '') + z.pct.toFixed(1)}%</div>
         <div class="liq-bar-wrap"><div class="liq-bar-fill" style="width:${w}%;background:${shorts?'rgba(255,23,68,'+op+')':'rgba(0,230,118,'+op+')'}"></div></div>
         <div class="liq-amount" style="width:34px;color:${shorts?'var(--r1)':'var(--g1)'}">${Math.round(z.str)}</div>
       </div>`;
   };
-  const shortZones = zones.filter(z => z.side === 'SHORTS').sort((a, b) => b.str - a.str).slice(0, 7)
-                           .sort((a, b) => (a.lo + a.hi) - (b.lo + b.hi)); // más cerca del precio primero
-  const longZones  = zones.filter(z => z.side === 'LONGS' ).sort((a, b) => b.str - a.str).slice(0, 7)
-                           .sort((a, b) => (b.lo + b.hi) - (a.lo + a.hi));
+  const empty = `<div style="font-family:var(--mono);font-size:9px;color:var(--t2);text-align:center;padding:10px">—</div>`;
+  const shortZones = zones.filter(z => z.side === 'SHORTS').sort((a, b) => b.str - a.str).slice(0, 6).sort((a, b) => a.mid - b.mid);
+  const longZones  = zones.filter(z => z.side === 'LONGS' ).sort((a, b) => b.str - a.str).slice(0, 6).sort((a, b) => b.mid - a.mid);
   const rows = `
     <div class="liq-cols">
       <div class="liq-col">
         <div class="liq-col-head" style="color:var(--r1)">SHORTS</div>
-        ${shortZones.map(liqRow).join('') || `<div style="font-family:var(--mono);font-size:9px;color:var(--t2);text-align:center;padding:10px">—</div>`}
+        ${shortZones.map(liqRow).join('') || empty}
       </div>
       <div class="liq-col">
         <div class="liq-col-head" style="color:var(--g1)">LONGS</div>
-        ${longZones.map(liqRow).join('') || `<div style="font-family:var(--mono);font-size:9px;color:var(--t2);text-align:center;padding:10px">—</div>`}
+        ${longZones.map(liqRow).join('') || empty}
       </div>
     </div>`;
 
@@ -3012,15 +3007,19 @@ function renderNexoLiq() {
         <div class="liq-total-sub"   style="color:var(--g2)">${longsPct}${t('liq_long_sub')}</div>
       </div>
     </div>
-    <div class="liq-bias" style="color:${bNC};background:${bNB};border-color:${bNBD}">${t('liq_bias_label')} ${biasText}</div>
+    ${alertHtml}
+    <div class="liq-bias" style="color:${bNC};background:${bNB};border-color:${bNBD}">${t('liq_bias_label')} ${biasText}
+      <div style="opacity:.7;margin-top:3px">${t('liq_bias_prox')}</div></div>
     ${header}
+    ${liqMiniChart(zones, price)}
     <div style="padding:5px 10px;background:rgba(255,215,64,.06);border:1px solid rgba(255,215,64,.12);border-radius:6px;font-family:var(--mono);font-size:8.5px;color:var(--y1);margin-bottom:8px">${t('liq_nx_note')}</div>
     <div class="liq-row liq-current" style="justify-content:center;margin-bottom:8px">
-      <span class="liq-curr-label">${t('liq_nx_price')} ${price ? '$' + price.toLocaleString('en',{maximumFractionDigits:0}) : ''}</span>
+      <span class="liq-curr-label">${t('liq_nx_price')} ${'$' + price.toLocaleString('en',{maximumFractionDigits:isBtc?0:1})}</span>
     </div>
     ${rows}
     ${footer}`;
 }
+
 
 /* ── FUNDING HISTÓRICO (NexoTrade) ── */
 let fh = null;
